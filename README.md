@@ -16,4 +16,6 @@ npm test
 
 ## פרסום
 
-כל דחיפה ל-`main` מריצה את הבדיקות ומפרסמת ל-GitHub Pages (`.github/workflows/pages.yml`).
+האתר מתפרסם מהענף `gh-pages` (קבצי האתר בלבד). כל דחיפה ל-`main` מריצה את הבדיקות.
+
+כתובת: https://fortestudio26.github.io/lior-math/
