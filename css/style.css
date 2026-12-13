@@ -261,8 +261,8 @@ mark { background: var(--pink); border-radius: 6px; padding: 0 .15em; color: #00
 .big-num { font-size: 1.2rem; font-weight: 700; }
 .note-box { background: #FFF6E0; border: 2px dashed #F2C14E; border-radius: 14px; padding: 10px 12px; }
 .exam-list { list-style: none; padding: 0; display: inline-grid; gap: 4px; text-align: start; font-weight: 600; }
-.exam-nav { display: grid; grid-template-columns: repeat(10, 1fr); gap: 5px; margin-bottom: 12px; }
-.en { position: relative; font: inherit; font-weight: 700; color: #000; aspect-ratio: 1; min-height: 32px; border: 2px solid rgba(0, 0, 0, .08); background: rgba(255, 255, 255, .85); border-radius: 12px; cursor: pointer; padding: 0; }
+.exam-nav { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; margin-bottom: 12px; }
+.en { position: relative; font: inherit; font-weight: 700; color: #000; height: 38px; min-width: 0; border: 2px solid rgba(0, 0, 0, .08); background: rgba(255, 255, 255, .85); border-radius: 12px; cursor: pointer; padding: 0; }
 .en.ans { background: var(--lilac); }
 .en.cur { border-color: #FF8DBE; box-shadow: 0 0 0 3px rgba(255, 141, 190, .35); }
 .en i { position: absolute; top: -9px; left: -4px; font-style: normal; font-size: .8rem; }
@@ -349,3 +349,4 @@ details.wrong summary { cursor: pointer; font-size: 1.05rem; }
   .t-display { font-size: 2rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.card svg, .demo-stage svg { max-width: 100%; height: auto; }
