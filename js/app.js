@@ -1,7 +1,8 @@
 // ליאור אלופת החשבון 🎀 — אפליקציה ראשית
 import { TOPICS, SUBS, makeRound, makeExam, checkAnswer, generate, exprStr, evalSteps } from './gen.js';
 import { LEARN } from './content.js';
-import { M, F, MX, pie, fbar, numberLine, quad, rectFig, barChart, longDiv, vMul, twoLines, sideName } from './visuals.js';
+import { M, F, MX, pie, fbar, numberLine, quad, rectFig, barChart, twoLines, sideName } from './visuals.js';
+import { hydrateVert, vertSlot } from './vertical.js';
 import { gymnastLeap, gymnastBall, gymnastHoop, medalSVG, sparkles, ribbonDivider } from './art.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -73,6 +74,7 @@ const routes = [];
 const route = (re, fn) => routes.push([re, fn]);
 function go(h) { if (location.hash === h) render(); else location.hash = h; }
 window.addEventListener('hashchange', render);
+new MutationObserver(() => hydrateVert(app)).observe(app, { childList: true, subtree: true });
 function render() {
   const h = location.hash || '#/';
   closeTable(false);
@@ -291,21 +293,6 @@ const DEMOS = {
     };
     draw();
   },
-  divsteps(el) {
-    const exs = [[846, 3], [936, 4], [864, 12], [824, 4]]; let e = 0, k = 1;
-    const draw = () => {
-      const [N, d] = exs[e];
-      el.innerHTML = `<div class="chips">${exs.map(([a, b], i) => `<button class="chip ${i === e ? 'on' : ''}" data-e="${i}">${M(`${a} ÷ ${b}`)}</button>`).join('')}</div><div class="demo-stage col">${longDiv(N, d, k)}</div><button class="btn soft" id="nx">עוד שלב ←</button> <button class="btn ghost" id="rs">מההתחלה</button>`;
-      $$('[data-e]', el).forEach((b) => (b.onclick = () => { e = +b.dataset.e; k = 1; draw(); }));
-      $('#nx', el).onclick = () => { k++; draw(); }; $('#rs', el).onclick = () => { k = 1; draw(); };
-    };
-    draw();
-  },
-  mulsteps(el) {
-    const exs = [[234, 3], [35, 16], [126, 24]]; let e = 0;
-    const draw = () => { const [a, b] = exs[e]; el.innerHTML = `<div class="chips">${exs.map(([x, y], i) => `<button class="chip ${i === e ? 'on' : ''}" data-e="${i}">${M(`${x} × ${y}`)}</button>`).join('')}</div><div class="demo-stage col">${vMul(a, b)}</div>`; $$('[data-e]', el).forEach((b) => (b.onclick = () => { e = +b.dataset.e; draw(); })); };
-    draw();
-  },
 };
 
 // =================== רכיב שאלה ===================
@@ -407,6 +394,7 @@ function practiceView(ses) {
   <article class="card qcard" id="qcard">
     <div class="qmeta"><span>${isReview ? 'התרגילים שכדאי לי לחזק' : ses.mode === 'guided' ? 'בואי נתרגל יחד 💕' : 'עכשיו את האלופה 🏅'} · תרגיל ${ses.i + 1} מתוך ${ses.qs.length}</span>${q.level ? `<span class="lvchip">${LEVELS[q.level].icon} ${LEVELS[q.level].name}</span>` : `<span class="lvchip">${SUBS[q.sub].title}</span>`}</div>
     <div id="qbox"></div>
+    ${q.vert ? `<div class="nb-box" id="nbbox"><h4>📒 ${ses.mode === 'guided' ? 'בואי נפתור יחד במאונך, שלב אחר שלב:' : 'המחברת שלי — פותרות במאונך:'}</h4>${vertSlot(q.vert, ses.mode === 'guided' ? 'solve' : 'interactive')}</div>` : ''}
     ${ses.mode === 'guided' ? '<div id="guided"></div>' : ''}
     <div class="feedback" id="fb" aria-live="polite"></div>
     <div class="hintbox" id="hints"></div>
@@ -545,6 +533,7 @@ function examView() {
   <article class="card qcard">
     <div class="qmeta"><span>שאלה ${E.i + 1} מתוך 20 · 5 נקודות</span><span class="lvchip">${TNAMES[q.topic]}</span></div>
     <div id="qbox"></div>
+    ${q.vert ? `<div class="nb-box"><h4>📒 טיוטה במאונך</h4>${vertSlot(q.vert, 'scratch')}</div>` : ''}
     <div class="actions exam-actions">
       <button class="btn soft" id="prev" ${E.i === 0 ? 'disabled' : ''}>→ הקודמת</button>
       <button class="btn ghost flagbtn ${E.flags[E.i] ? 'on' : ''}" id="flag">🚩 ${E.flags[E.i] ? 'מסומנת לחזרה' : 'סמני לחזרה'}</button>

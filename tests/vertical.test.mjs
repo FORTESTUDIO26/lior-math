@@ -1,0 +1,103 @@
+// בדיקות מנוע המחברת: כל פתרון במאונך נקרא משבצת-משבצת ומושווה לחשבון האמיתי
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildVert, readRow, cellText, divSteps } from '../js/vertical.js';
+import { SUBS, generate, setRng, seeded } from '../js/gen.js';
+
+setRng(seeded(7));
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+
+function common(sh) {
+  assert.ok(sh.steps.length > 0);
+  for (const s of sh.steps) {
+    assert.ok(s.text && s.ask, 'לכל שלב יש הסבר ושאלה');
+    assert.ok(!/undefined|NaN/.test(s.text + s.ask), s.text);
+    for (const x of s.inputs) assert.match(x.v, /^\d{1,2}$/, 'כל משבצת מכילה ספרה (או מספר קטן מעל עמודה)');
+  }
+  // אין שתי ספרות שונות שנכתבות לאותה משבצת באותו שלב
+  for (const cl of Object.values(sh.cells)) {
+    const seen = new Set(); for (const v of cl.main) { assert.ok(!seen.has(v.s), `משבצת נדרסה ${cl.r},${cl.c}`); seen.add(v.s); }
+    assert.ok(cl.c >= 0 && cl.c < sh.cols && cl.r >= 0 && cl.r < sh.rows, 'משבצת מחוץ לרשת');
+  }
+}
+
+test('כפל במאונך – הדוגמאות של המורה', () => {
+  const m = buildVert({ op: 'mul', a: 234, b: 23 }).sheet;
+  assert.equal(readRow(m, 5), '702'); assert.equal(readRow(m, 6), '4680'); assert.equal(readRow(m, 7), '5382');
+  const m1 = buildVert({ op: 'mul', a: 234, b: 3 }).sheet;
+  assert.equal(readRow(m1, 3), '702'); assert.equal(readRow(m1, 0), '11'); // שתי העברות של 1
+  common(m); common(m1);
+});
+
+test('כפל במאונך – 3000 תרגילים אקראיים', () => {
+  for (let i = 0; i < 3000; i++) {
+    const a = rnd(11, 2999), b = i % 2 ? rnd(2, 9) : rnd(11, 39);
+    const { sheet: sh } = buildVert({ op: 'mul', a, b }); common(sh);
+    if (b < 10) assert.equal(Number(readRow(sh, 3)), a * b);
+    else { assert.equal(Number(readRow(sh, 5)), a * (b % 10)); assert.equal(Number(readRow(sh, 6)), a * Math.floor(b / 10) * 10); assert.equal(Number(readRow(sh, 7)), a * b); }
+  }
+});
+
+test('חיבור במאונך עם העברות', () => {
+  const s = buildVert({ op: 'add', a: 358, b: 267 }).sheet;
+  assert.equal(readRow(s, 3), '625'); assert.equal(readRow(s, 0), '11'); common(s);
+  for (let i = 0; i < 3000; i++) { const a = rnd(10, 600000), b = rnd(10, 999999 - a); const sh = buildVert({ op: 'add', a, b }).sheet; common(sh); assert.equal(Number(readRow(sh, 3)), a + b); }
+});
+
+test('חיסור במאונך עם פריטה (כולל אפסים)', () => {
+  const s = buildVert({ op: 'sub', a: 532, b: 278 }).sheet;
+  assert.equal(readRow(s, 3), '254'); common(s);
+  // 3 נמחק, 12 בעשרות; 5 נמחק והופך ל-4; ביחידות 12
+  const top = (sh, c) => { const cl = sh.cells['0,' + c]; return cl ? cellText(cl, 99) : ''; };
+  assert.equal(top(s, 1), '4'); assert.equal(top(s, 2), '12'); assert.equal(top(s, 3), '12');
+  const z = buildVert({ op: 'sub', a: 700000, b: 245678 }).sheet; assert.equal(readRow(z, 3), '454322'); common(z);
+  for (let i = 0; i < 4000; i++) {
+    const a = i % 3 ? rnd(100, 1000000) : rnd(1, 10) * 100000, b = rnd(1, a);
+    const { sheet: sh } = buildVert({ op: 'sub', a, b }); common(sh);
+    assert.equal(Number(readRow(sh, 3) || '0'), a - b, `${a}-${b}`);
+    // כל עמודה: (הספרה העליונה אחרי פריטה) − (התחתונה) = ספרת התוצאה
+    const A = String(a).split('').reverse(), B = String(b).split('').reverse(), Rs = String(a - b).split('').reverse();
+    for (let p = 0; p < A.length; p++) {
+      const c = sh.cols - 1 - p; const tcl = sh.cells['0,' + c]; const t = tcl ? Number(cellText(tcl, 99)) : Number(A[p]);
+      const r = t - Number(B[p] || 0); assert.ok(r >= 0 && r <= 9); if (p < Rs.length) assert.equal(r, Number(Rs[p]));
+    }
+  }
+});
+
+test('חילוק ארוך: מנה, כפל, חיסור, הורדה בחץ, שארית', () => {
+  const s = buildVert({ op: 'ldiv', a: 846, b: 3 }).sheet;
+  assert.equal(readRow(s, 0), '282'); assert.equal(s.arrows.length, 2); common(s);
+  const t = buildVert({ op: 'ldiv', a: 864, b: 12 }).sheet; assert.equal(readRow(t, 0), '72'); common(t);
+  const r = buildVert({ op: 'ldiv', a: 845, b: 4 }); assert.equal(r.rem, 1); assert.equal(readRow(r.sheet, r.sheet.rows - 1), '1');
+  for (let i = 0; i < 3000; i++) {
+    const d = i % 3 ? rnd(2, 9) : rnd(11, 25), N = rnd(d, 9999);
+    const { sheet: sh, answer, rem } = buildVert({ op: 'ldiv', a: N, b: d }); common(sh);
+    assert.equal(Number(readRow(sh, 0)), Math.floor(N / d)); assert.equal(answer, Math.floor(N / d)); assert.equal(rem, N % d);
+    // כל שורת כפל = ספרת מנה × מחלק
+    divSteps(N, d).steps.forEach((st, k) => assert.equal(Number(readRow(sh, 2 + 2 * k)), st.prod));
+    assert.equal(Number(readRow(sh, sh.rows - 1)), N % d);
+  }
+});
+
+test('חילוק קצר: שאריות קטנות ליד הספרה הבאה', () => {
+  const s = buildVert({ op: 'sdiv', a: 936, b: 4 }).sheet;
+  assert.equal(readRow(s, 0), '234'); common(s);
+  const smalls = Object.values(s.cells).filter((c) => c.small.length).map((c) => cellText(c, 99, 'small'));
+  assert.deepEqual(smalls, ['1', '1']);
+  for (let i = 0; i < 3000; i++) { const d = rnd(2, 9), N = rnd(d, 9999); const { sheet: sh } = buildVert({ op: 'sdiv', a: N, b: d }); common(sh); assert.equal(Number(readRow(sh, 0)), Math.floor(N / d)); }
+});
+
+test('כל תרגיל במאונך באפליקציה מגיע עם פריסת מחברת נכונה', () => {
+  const ops = { mul_vertical: 'mul', addsub: null, div_long: 'ldiv', div_short: 'sdiv' };
+  for (const sub of Object.keys(ops)) for (const L of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+    const q = generate(sub, L);
+    assert.ok(q.vert, `חסר מאונך ב-${sub}`);
+    assert.ok(q.solution.includes('vert-slot'), 'הפתרון מוצג במאונך');
+    const { answer } = buildVert(q.vert);
+    const val = q.answer.kind === 'num' ? q.answer.value : null;
+    if (val !== null) assert.equal(answer, val, `${sub}: ${JSON.stringify(q.vert)}`);
+    if (ops[sub]) assert.equal(q.vert.op, ops[sub]);
+    assert.ok(!q.steps, 'אין שלבים במאוזן לתרגילים במאונך');
+  }
+  assert.ok(SUBS.mul_vertical);
+});

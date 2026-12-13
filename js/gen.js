@@ -1,5 +1,6 @@
 // מחוללי תרגילים מבוקרים — כיתה ה׳ — ללא AI, עם מגבלות מתמטיות ברורות
-import { fmt, M, F, MX, pie, fbar, mixedPics, numberLine, quad, sideName, twoLines, rectFig, barChart, vMul, vAddSub, divSteps, longDiv, shortDiv } from './visuals.js';
+import { fmt, M, F, MX, pie, fbar, mixedPics, numberLine, quad, sideName, twoLines, rectFig, barChart } from './visuals.js';
+import { vertSlot, divSteps } from './vertical.js';
 
 // ---------- אקראיות ----------
 let RNG = Math.random;
@@ -76,30 +77,16 @@ function mulVertical(L) {
   if (L === 1) { if (chance(0.5)) { a = r(11, 49); b = r(2, 6); } else { a = r(1, 3) * 100 + r(0, 3) * 10 + r(1, 3); b = r(2, 3); } }
   else if (L === 2) { if (chance(0.55)) { a = r(101, 499); b = r(3, 9); } else { a = r(12, 49); b = r(11, 29); if (b % 10 === 0) b++; } }
   else { const k = r(1, 3); if (k === 1) { a = r(101, 399); b = r(12, 35); if (b % 10 === 0) b++; } else if (k === 2) { a = r(1001, 2999); b = r(2, 6); } else { a = r(112, 489); b = r(4, 9); } }
-  const res = a * b, word = L >= 2 && chance(0.25);
-  const bs = String(b);
-  const sol = [];
-  let steps = null, hints;
-  if (bs.length === 1) {
-    const ad = String(a).split('').map(Number).reverse(); let carry = 0; steps = []; const names = ['יחידות', 'עשרות', 'מאות', 'אלפים'];
-    ad.forEach((d, i) => {
-      const p = d * b + carry;
-      steps.push({ label: `${names[i]}: ${M(`${d} ${X} ${b}`)}${carry ? ` ועוד ${carry} שהעברנו` : ''} = ?`, value: p });
-      sol.push(`<li>${names[i]}: ${M(`${d} ${X} ${b} = ${d * b}`)}${carry ? ` ועוד ${carry} שהעברנו = ${p}` : ''}${i < ad.length - 1 && p >= 10 ? ` — כותבות ${p % 10} ומעבירות ${Math.floor(p / 10)}` : ''}</li>`);
-      carry = Math.floor(p / 10);
-    });
-    hints = ['כתבי את התרגיל במאונך: יחידות מתחת ליחידות.', `התחילי מימין, מספרת היחידות: ${M(`${a % 10} ${X} ${b}`)}.`, 'אם יצא מספר דו-ספרתי — כתבי את היחידות והעבירי את העשרות לעמודה הבאה. אל תשכחי להוסיף אותן!'];
-  } else {
-    const u = Number(bs[1]), t = Number(bs[0]) * 10;
-    steps = [{ label: `${M(`${a} ${X} ${u}`)} = ?`, value: a * u }, { label: `${M(`${a} ${X} ${t}`)} = ?`, value: a * t }, { label: `${M(`${fmt(a * u)} + ${fmt(a * t)}`)} = ?`, value: res }];
-    sol.push(`<li>קודם כופלות ביחידות: ${M(`${a} ${X} ${u} = ${a * u}`)}</li>`, `<li>אחר כך בעשרות (לכן כותבות 0 בסוף): ${M(`${a} ${X} ${t} = ${a * t}`)}</li>`, `<li>מחברות: ${M(`${a * u} + ${a * t} = ${res}`)}</li>`);
-    hints = [`פרקי את ${b} ל-${t} ול-${u}.`, `חשבי קודם ${M(`${a} ${X} ${u}`)} ואחר כך ${M(`${a} ${X} ${t}`)}.`, 'בשורה השנייה כופלות בעשרות — לכן מתחילות באפס בספרת היחידות.'];
-  }
-  const solution = `<p>כך פותרות במאונך:</p>${vMul(a, b)}<ol>${sol.join('')}</ol><p>התשובה: ${M(fmt(res))}</p>`;
+  const res = a * b, word = L >= 2 && chance(0.25), two = b >= 10;
+  const vert = { op: 'mul', a, b };
+  const hints = two
+    ? ['במחברת: קודם כופלות את כל המספר העליון בספרת האחדות של המספר התחתון.', 'בשורה השנייה כופלות בספרת העשרות — ולכן כותבות קודם 0 במקום האחדות.', 'בסוף מחברות את שתי השורות במאונך.']
+    : ['במחברת: מתחילות מימין, מספרת האחדות.', 'אם יוצא מספר דו-ספרתי — כותבות את האחדות, ואת העשרות מעבירות: כותבות אותן קטן מעל הספרה הבאה.', 'אל תשכחי להוסיף את מה שהעברת!'];
+  const solution = `<p>כך פותרות במאונך, שלב אחר שלב:</p>${vertSlot(vert)}<p class="ans-line">התשובה: ${M(fmt(res))}</p>`;
   let prompt = `פתרי במאונך: ${M(`${a} ${X} ${b} = ?`)}`, unit = '';
   if (word) { const [txt, u] = mulWord(a, b); prompt = txt; unit = u; }
-  if (!word && L >= 2 && chance(0.3)) return mcQ({ sub: 'mul_vertical', level: L, prompt: `מה התוצאה של ${M(`${a} ${X} ${b}`)}?`, hints, solution, steps }, res, mulDistractors(a, b));
-  return numQ({ sub: 'mul_vertical', level: L, prompt, hints, solution, steps, unit }, res);
+  if (!word && L >= 2 && chance(0.3)) return mcQ({ sub: 'mul_vertical', level: L, prompt: `מה התוצאה של ${M(`${a} ${X} ${b}`)}?`, hints, solution, vert }, res, mulDistractors(a, b));
+  return numQ({ sub: 'mul_vertical', level: L, prompt, hints, solution, unit, vert }, res);
 }
 
 function mulDist(L) {
@@ -165,23 +152,16 @@ function divGen(L, short) {
   const sub = short ? 'div_short' : 'div_long';
   const { d, q, N } = divNumbers(L, short);
   const { steps: st } = divSteps(N, d);
-  const steps = []; const narr = [];
-  st.forEach((s, k) => {
-    steps.push({ label: `כמה פעמים ${d} נכנס ב-${s.cur}?`, value: s.qd });
-    if (!short && k < st.length - 1) steps.push({ label: `${M(`${s.cur} ${MI} ${s.prod}`)} = ?`, value: s.rem });
-    if (short) narr.push(`<li>${M(`${s.cur} ${D} ${d}`)}: ${d} נכנס ${s.qd} פעמים${s.rem ? `, נשאר ${s.rem} — כותבות אותו קטן לפני הספרה הבאה` : ', לא נשאר כלום'}.</li>`);
-    else narr.push(`<li>${d} נכנס ב-${s.cur} <b>${s.qd}</b> פעמים. ${M(`${s.qd} ${X} ${d} = ${s.prod}`)}, ${M(`${s.cur} ${MI} ${s.prod} = ${s.rem}`)}${k < st.length - 1 ? '. מורידות את הספרה הבאה.' : '.'}</li>`);
-  });
-  const layout = short ? shortDiv(N, d) : longDiv(N, d);
-  const solution = `<p>${short ? 'בחילוק קצר (צרפתי) כותבות רק את התוצאה ואת השארית הקטנה:' : 'בחילוק ארוך כותבות כל שלב: כמה פעמים נכנס, כפל, חיסור והורדת הספרה הבאה.'}</p>${layout}<ol>${narr.join('')}</ol><p>בדיקה בכפל: ${M(`${q} ${X} ${d} = ${fmt(N)}`)} ✔</p>`;
-  const hints = [`התחילי משמאל: כמה פעמים ${d} נכנס ב-${st[0].cur}?`, `אפשר להיעזר בלוח הכפל: חפשי בשורה של ${d > 10 ? 'המספר' : d} את המספר הקרוב ביותר שאינו גדול יותר.`, `בסוף בדקי בכפל: התוצאה ${X} ${d} צריכה לצאת ${fmt(N)}.`];
+  const vert = { op: short ? 'sdiv' : 'ldiv', a: N, b: d };
+  const solution = `<p>${short ? 'בחילוק קצר (צרפתי) כותבות את ספרות התוצאה למעלה, ואת השארית כותבות קטן ליד הספרה הבאה:' : 'בחילוק ארוך: מחלקות, כופלות, מחסרות ומורידות את הספרה הבאה (חץ) — שוב ושוב.'}</p>${vertSlot(vert)}<p>בדיקה בכפל: ${M(`${q} ${X} ${d} = ${fmt(N)}`)} ✔</p>`;
+  const hints = [`התחילי משמאל: כמה פעמים ${d} נכנס ב-${st[0].cur}?`, `אפשר להיעזר בלוח הכפל: חפשי בשורה של ${d > 10 ? 'המספר' : d} את המספר הקרוב ביותר שאינו גדול יותר.`, short ? 'אם נשאר משהו — כתבי אותו קטן ליד הספרה הבאה, וחלקי את המספר החדש.' : 'אחרי כל חיסור — מורידות את הספרה הבאה למטה.', `בסוף בדקי בכפל: התוצאה ${X} ${d} צריכה לצאת ${fmt(N)}.`];
   let prompt = `פתרי ${short ? 'בחילוק קצר' : 'בחילוק ארוך'}: ${M(`${N} ${D} ${d} = ?`)}`, unit = '';
   if (L >= 2 && chance(0.25)) { const [t, u] = divWord(N, d, q); prompt = t; unit = u; }
   if (L >= 2 && !unit && chance(0.25)) {
     const noZero = Number(String(q).replace(/0/g, ''));
-    return mcQ({ sub, level: L, prompt: `מה התוצאה של ${M(`${N} ${D} ${d}`)}?`, hints, solution, steps }, q, [noZero, q + 10, q - 10, q + 1, q * 10].filter((x) => x > 0 && x !== q));
+    return mcQ({ sub, level: L, prompt: `מה התוצאה של ${M(`${N} ${D} ${d}`)}?`, hints, solution, vert }, q, [noZero, q + 10, q - 10, q + 1, q * 10].filter((x) => x > 0 && x !== q));
   }
-  return numQ({ sub, level: L, prompt, hints, solution, steps, unit, guide: `<p class="guide-tip">${short ? 'החילוק בשיטה הקצרה:' : 'החילוק בשיטה הארוכה:'}</p>` }, q);
+  return numQ({ sub, level: L, prompt, hints, solution, unit, vert }, q);
 }
 
 // =====================================================================
@@ -206,9 +186,10 @@ function addSub(L) {
       : pick([[`בעיר גרים ${fmt(a)} תושבים. ${fmt(b)} מהם ילדים. כמה תושבים אינם ילדים?`, 'תושבים'], [`בקופת הספורט היו ${fmt(a)} שקלים. קנו ציוד התעמלות ב-${fmt(b)} שקלים. כמה שקלים נשארו?`, 'שקלים'], [`${n} ספרה שבשנה יש ${fmt(a)} דקות אימון אפשריות. כבר עברו ${fmt(b)} דקות. כמה דקות נשארו?`, 'דקות']]);
     [prompt, unit] = t;
   }
-  const solution = `<p>כותבות במאונך — יחידות מתחת ליחידות, עשרות מתחת לעשרות וכן הלאה:</p>${vAddSub(a, b, op)}${op === '+' ? P('מחברות מימין לשמאל. כשהסכום בעמודה הוא 10 או יותר — כותבות את היחידות ומעבירות 1 לעמודה הבאה.') : P('מחסרות מימין לשמאל. כשהספרה למעלה קטנה מהספרה למטה — "פורטות" עשרת מהעמודה שמשמאל.')}<p>בדיקה: ${op === '+' ? M(`${fmt(res)} ${MI} ${fmt(b)} = ${fmt(a)}`) : M(`${fmt(res)} + ${fmt(b)} = ${fmt(a)}`)} ✔</p>`;
-  const hints = ['כתבי את המספרים במאונך, כך שהיחידות יהיו מתחת ליחידות.', op === '+' ? 'התחילי מהיחידות. אם יצא 10 או יותר — העבירי 1 לעמודה הבאה.' : 'התחילי מהיחידות. אם אי אפשר לחסר — פרטי עשרת מהעמודה שמשמאל.', op === '+' ? 'בדיקה: תוצאה פחות אחד המספרים צריכה לתת את המספר השני.' : 'בדיקה: התוצאה ועוד המספר שחיסרת צריכים לתת את המספר הראשון.'];
-  return numQ({ sub: 'addsub', level: L, prompt, unit, hints, solution, guide: `<div class="hide-res">${vAddSub(a, b, op)}</div>` }, res);
+  const vert = { op: op === '+' ? 'add' : 'sub', a, b };
+  const solution = `<p>כותבות במאונך — אחדות מתחת לאחדות, עשרות מתחת לעשרות — ופותרות מימין לשמאל:</p>${vertSlot(vert)}<p>בדיקה: ${op === '+' ? M(`${fmt(res)} ${MI} ${fmt(b)} = ${fmt(a)}`) : M(`${fmt(res)} + ${fmt(b)} = ${fmt(a)}`)} ✔</p>`;
+  const hints = ['כתבי את המספרים במאונך, כך שהאחדות יהיו מתחת לאחדות.', op === '+' ? 'התחילי מהאחדות. אם יצא 10 או יותר — העבירי 1 לעמודה הבאה (כתבי אותו קטן למעלה).' : 'התחילי מהאחדות. אם הספרה למעלה קטנה מדי — פרטי מהעמודה שמשמאל: מחקי את הספרה וכתבי מעליה את הספרה החדשה.', op === '+' ? 'בדיקה: תוצאה פחות אחד המספרים צריכה לתת את המספר השני.' : 'בדיקה: התוצאה ועוד המספר שחיסרת צריכים לתת את המספר הראשון.'];
+  return numQ({ sub: 'addsub', level: L, prompt, unit, hints, solution, vert }, res);
 }
 
 // ---- סדר פעולות: ביטוי = מערך; סוגריים = מערך מקונן ----

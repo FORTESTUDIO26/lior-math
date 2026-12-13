@@ -350,3 +350,50 @@ details.wrong summary { cursor: pointer; font-size: 1.05rem; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 .card svg, .demo-stage svg { max-width: 100%; height: auto; }
+
+/* ===== מחברת משבצות — תרגילים במאונך ===== */
+.vert-slot { margin: 10px 0 14px; }
+.nb-wrap { direction: ltr; display: flex; justify-content: center; overflow-x: auto; padding: 14px 10px; border-radius: 16px; border: 1.5px solid var(--lilac);
+  --g: 22px; background-color: #fff; background-image: linear-gradient(rgba(143, 211, 247, .35) 1px, transparent 1px), linear-gradient(90deg, rgba(143, 211, 247, .35) 1px, transparent 1px); background-size: var(--g) var(--g); }
+.nb { --cell: min(42px, calc((100vw - 92px) / var(--cols))); position: relative; display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); grid-auto-rows: var(--cell); font-variant-numeric: tabular-nums; }
+.nc { position: relative; display: flex; align-items: center; justify-content: center; border: 1px dashed rgba(184, 154, 240, .35); margin: 0 -1px -1px 0; color: #000; font-weight: 700; font-size: calc(var(--cell) * .62); line-height: 1; background: rgba(255, 255, 255, .55); }
+.nc.small { font-size: calc(var(--cell) * .4); align-items: flex-end; padding-bottom: 2px; border-color: transparent; background: transparent; }
+.nc.small .d { background: var(--pink); border-radius: 6px; padding: 1px 4px; }
+.nc.wcol { background: var(--blue); }
+.nc.small.wcol { background: rgba(205, 238, 255, .55); }
+.nc.carry .d { background: var(--pink); border-radius: 6px; padding: 1px 4px; }
+.nc.curstep { background: var(--lilac); box-shadow: inset 0 0 0 2px var(--lilacD); }
+.nc.small.curstep { background: rgba(228, 213, 250, .8); }
+.nc.ul { border-bottom: 3px solid #000; }
+.nc.roof { border-top: 3px solid #000; }
+.nc.bracket { font-weight: 400; font-size: calc(var(--cell) * .9); border-color: transparent; background: transparent; justify-content: flex-end; }
+.nc.divisor { }
+.nc.op { font-weight: 800; border-color: transparent; background: transparent; }
+.nc.zero .d { color: #000; text-decoration: underline dotted var(--pinkD); }
+.nc.quot .d { font-weight: 800; }
+.nc.brought .d { text-decoration: underline 2px var(--pinkD); text-underline-offset: 3px; }
+.nc.remfinal { box-shadow: inset 0 0 0 2px var(--pinkD); background: var(--pink); }
+.nc.strike::after { content: ''; position: absolute; left: 14%; right: 14%; top: 50%; border-top: 2.5px solid #000; transform: rotate(-35deg); pointer-events: none; }
+.nc.borrow .d { background: var(--pink); }
+.nc .sm { position: absolute; top: 1px; left: 2px; font-size: calc(var(--cell) * .34); font-weight: 800; background: var(--pink); border-radius: 5px; padding: 0 3px; line-height: 1.25; }
+.nc.inputcell { background: #fff; }
+.nci { width: 100%; height: 100%; border: 2px dashed var(--lilacD); border-radius: 6px; background: #FBF8FF; text-align: center; font: inherit; font-weight: 800; color: #000; padding: 0; font-size: inherit; -moz-appearance: textfield; }
+.nci:focus { outline: none; border-style: solid; background: var(--lilac); }
+.nci.sm-in { position: absolute; top: 0; left: 0; width: 46%; height: 46%; font-size: calc(var(--cell) * .3); background: var(--pink); border-width: 1.5px; }
+.nc.err .nci, .nci.err { border-color: var(--pinkD); border-style: solid; background: var(--pink); animation: nbshake .35s; }
+@keyframes nbshake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+.nb-arrows { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.vsteps { margin: 10px 0 6px; padding-inline-start: 1.4em; }
+.vsteps li { margin: 4px 0; padding: 6px 10px; border-radius: 12px; background: rgba(255, 255, 255, .7); }
+.vsteps li.cur { background: var(--lilac); font-weight: 600; }
+.vsteps li.ask { background: #FBF8FF; border: 1.5px dashed var(--lilacD); }
+.vhint { margin: 8px 0; font-size: .95rem; }
+.vmsg { margin: 8px 0; padding: 8px 12px; border-radius: 12px; font-weight: 700; }
+.vmsg.good { background: var(--blue); } .vmsg.soft { background: var(--pink); } .vmsg.info { background: var(--lilac); }
+.vbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.nb-box { margin-top: 12px; }
+.nb-box > h4 { margin-bottom: 4px; }
+.nc.op.ul, .nc.ul { border-bottom: 3px solid #000; }
+.nc.roof, .nc.op.roof { border-top: 3px solid #000; }
+.vsteps .m { font-weight: 700; }
+.nw { white-space: nowrap; }
