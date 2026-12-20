@@ -1,41 +1,46 @@
-// ליאור אלופת החשבון 🎀 — אפליקציה ראשית
+// אלופי החשבון — אפליקציה ראשית
 import { TOPICS, SUBS, makeRound, makeExam, checkAnswer, generate, exprStr, evalSteps } from './gen.js';
 import { LEARN } from './content.js';
 import { M, F, MX, pie, fbar, numberLine, quad, rectFig, barChart, twoLines, sideName } from './visuals.js';
 import { hydrateVert, vertSlot } from './vertical.js';
-import { gymnastLeap, gymnastBall, gymnastHoop, medalSVG, sparkles, ribbonDivider } from './art.js';
+import { medalSVG, sparkles, ribbonDivider } from './art.js';
+import { THEMES, profiles, cur, theme, upsert, switchTo, removeProfile, cleanName, stateKey, examTime, startGx, setTitle, applyTheme, DEFAULT_TEST_DATE } from './profile.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const app = $('#app');
-const LEVELS = { 1: { name: 'חימום', icon: '🌸' }, 2: { name: 'אימון', icon: '🎀' }, 3: { name: 'מוכנה למבחן', icon: '🏆' } };
-const PRAISE = ['כל הכבוד ליאור! את אלופה! 🎀', 'איזה ביצוע מושלם! 🏅', 'וואו, הצלחת! ⭐', 'את ממש משתפרת! 💜', 'עוד צעד קטן בדרך למדליה! 🥇', 'מדויק כמו תרגיל עם סרט! 🎀', 'נחיתה מושלמת! ✨'];
-const ENCOURAGE = ['כמעט! בואי ננסה שוב 💕', 'לא נורא, ככה לומדים! 🌸', 'בואי נפתור את זה ביחד 💜', 'גם אלופות מתאמנות! 🎀'];
-const EXAM_DATE = Date.UTC(2026, 11, 28, 22, 0, 0); // 29.12.2026 00:00 שעון ישראל
+const LEVELS = { 1: { name: 'חימום', icon: '🌸' }, 2: { name: 'אימון', icon: '{E}' }, 3: { name: '{מוכנה|מוכן} למבחן', icon: '🏆' } };
+const PRAISE = ['כל הכבוד {N}! {את|אתה} {אלופה|אלוף}! {E}', 'איזה ביצוע מושלם! 🏅', 'וואו, הצלחת! ⭐', '{את|אתה} ממש {משתפרת|משתפר}! 💜', 'עוד צעד קטן בדרך למדליה! 🥇', 'נחיתה מושלמת! ✨'];
+const ENCOURAGE = ['כמעט! {בואי|בוא} ננסה שוב 💕', 'לא נורא, ככה לומדים! 🌸', '{בואי|בוא} נפתור את זה ביחד 💜', 'גם {אלופות|אלופים} {מתאמנות|מתאמנים}! {E}'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const TICONS = { mul: '✖️', ops: '➕', frac: '🍕', geo: '📐', chart: '📊' };
+const temo = (t) => (cur()?.theme === 'gym' ? t.emoji : TICONS[t.id] || t.emoji);
 const topicOf = (sub) => TOPICS.find((t) => t.subs.includes(sub));
 
 // =================== שמירה ===================
-const KEY = 'lior-math-v1';
+const KEY = () => stateKey(cur()?.id || 'p1');
 const DEF = () => ({ stars: 0, correct: 0, answered: 0, subs: {}, medals: {}, review: [], exams: [], exam: null, lastExam: null, session: null, last: null, level: {}, rounds: 0, perfect: 0 });
 let S;
-try { S = Object.assign(DEF(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = DEF(); }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* אחסון מלא */ } };
+function loadState() { try { S = Object.assign(DEF(), JSON.parse(localStorage.getItem(KEY()) || '{}')); } catch { S = DEF(); } }
+loadState();
+const save = () => { if (!cur()) return; try { localStorage.setItem(KEY(), JSON.stringify(S)); } catch (e) { /* אחסון מלא */ } };
 const subStat = (sub) => (S.subs[sub] ||= { learned: false, guided: 0, rounds: 0, best: 0, bestLevel: 0, last: null, ok: 0, total: 0 });
 const levelOf = (sub) => S.level[sub] || 1;
 
 // =================== מדליות ===================
 const MEDALS = [
-  { id: 'ribbon', name: 'מדליית הסרט', icon: '🎀', tone: 'pink', desc: 'השלמת אימון ראשון', test: () => S.rounds >= 1 },
-  { id: 'star', name: 'כוכבת החשבון', icon: '⭐', tone: 'lilac', desc: '10 תשובות נכונות', test: () => S.correct >= 10 },
+  { id: 'ribbon', name: 'מדליית הסרט', icon: '{E}', tone: 'pink', desc: 'השלמת אימון ראשון', test: () => S.rounds >= 1 },
+  { id: 'star', name: '{כוכבת|כוכב} החשבון', icon: '⭐', tone: 'lilac', desc: '10 תשובות נכונות', test: () => S.correct >= 10 },
   { id: 'bronze', name: 'מדליית ארד', icon: '🥉', tone: 'bronze', desc: 'השלמת שלושה אימונים', test: () => S.rounds >= 3 },
   { id: 'hoop', name: 'חישוק הקסם', icon: '⭕', tone: 'blue', desc: '50 תשובות נכונות', test: () => S.correct >= 50 },
-  { id: 'clubs', name: 'אלות הדיוק', icon: '💯', tone: 'pink', desc: 'אימון "עכשיו את האלופה" בלי אף טעות', test: () => S.perfect >= 1 },
+  { id: 'clubs', name: 'אלות הדיוק', icon: '💯', tone: 'pink', desc: 'אימון "עכשיו {את|אתה} {האלופה|האלוף}" בלי אף טעות', test: () => S.perfect >= 1 },
   { id: 'ball', name: 'כדור האומץ', icon: '🔵', tone: 'blue', desc: 'סיום מבחן לדוגמה ראשון', test: () => S.exams.length >= 1 },
   { id: 'silver', name: 'מדליית כסף', icon: '🥈', tone: 'silver', desc: 'השלמת אימון בכל אחד מ-5 הנושאים', test: () => TOPICS.every((t) => t.subs.some((s) => subStat(s).rounds > 0)) },
   { id: 'gold', name: 'מדליית זהב', icon: '🥇', tone: 'gold', desc: 'ציון 85 ומעלה במבחן לדוגמה', test: () => S.exams.some((e) => e.score >= 85) },
-  { id: 'trophy', name: 'גביע האלופה', icon: '🏆', tone: 'gold', desc: 'שליטה בכל הנושאים: 80% ומעלה ב"עכשיו את האלופה" בכל תת-נושא', test: () => Object.keys(SUBS).every((s) => mastered(s)) },
+  { id: 'trophy', name: 'גביע {האלופה|האלוף}', icon: '🏆', tone: 'gold', desc: 'שליטה בכל הנושאים: 80% ומעלה ב"עכשיו {את|אתה} {האלופה|האלוף}" בכל תת-נושא', test: () => Object.keys(SUBS).every((s) => mastered(s)) },
 ];
+// שמות וסמלים של מדליות לפי העיצוב שנבחר
+for (const m of MEDALS) { const base = { name: m.name, icon: m.icon }; Object.defineProperty(m, 'name', { get: () => theme().medals[m.id]?.[0] ?? base.name }); Object.defineProperty(m, 'icon', { get: () => theme().medals[m.id]?.[1] ?? base.icon }); }
 const mastered = (sub) => subStat(sub).best >= 80 && subStat(sub).bestLevel >= 2;
 function checkMedals() {
   const fresh = [];
@@ -61,12 +66,12 @@ const overall = () => Math.round(allSubs().reduce((a, s) => a + subProgress(s), 
 function recommend() {
   const subs = allSubs();
   const weak = subs.filter((s) => subStat(s).rounds > 0 && subStat(s).last !== null && subStat(s).last < 70).sort((a, b) => subStat(a).last - subStat(b).last);
-  if (weak.length) return { sub: weak[0], why: 'בפעם הקודמת היה פה קצת קשה — בואי נחזק!' };
+  if (weak.length) return { sub: weak[0], why: 'בפעם הקודמת היה פה קצת קשה — {בואי|בוא} נחזק!' };
   const fresh = subs.find((s) => subStat(s).rounds === 0);
   if (fresh) return { sub: fresh, why: subStat(fresh).learned ? 'כבר למדת — הגיע הזמן להתאמן!' : 'נושא חדש שמחכה לך!' };
   const notM = subs.find((s) => !mastered(s));
-  if (notM) return { sub: notM, why: 'עוד קצת אימון ותגיעי לשליטה מלאה!' };
-  return { sub: null, why: 'שלטת בכל הנושאים! נסי מבחן לדוגמה 🏆' };
+  if (notM) return { sub: notM, why: 'עוד קצת אימון {ותגיעי|ותגיע} לשליטה מלאה!' };
+  return { sub: null, why: '{שלטת|שלטת} בכל הנושאים! {נסי|נסה} מבחן לדוגמה 🏆' };
 }
 
 // =================== ניתוב ===================
@@ -76,35 +81,96 @@ function go(h) { if (location.hash === h) render(); else location.hash = h; }
 window.addEventListener('hashchange', render);
 new MutationObserver(() => hydrateVert(app)).observe(app, { childList: true, subtree: true });
 function render() {
-  const h = location.hash || '#/';
+  let h = location.hash || '#/';
   closeTable(false);
+  if (!cur() && !/^#\/welcome/.test(h)) h = '#/welcome';
   for (const [re, fn] of routes) { const m = h.match(re); if (m) { window.scrollTo(0, 0); fn(...m.slice(1)); app.focus({ preventScroll: true }); return; } }
   go('#/');
 }
 function setLast(label) { S.last = { hash: location.hash, label }; save(); }
 const topbar = (title, back = '#/') => `<header class="topbar"><a class="btn ghost back" href="${back}" aria-label="חזרה">→ חזרה</a><h1 class="tb-title">${title}</h1><a class="btn ghost home" href="#/" aria-label="לתפריט הראשי">🏠</a></header>`;
 
+// =================== מסך פתיחה ופרופילים ===================
+const AV = { f: '👧', m: '👦' };
+route(/^#\/welcome(?:\/(new|edit))?$/, (mode) => profileForm(mode === 'edit' ? cur() : null));
+function profileForm(edit) {
+  const isFirst = !profiles().length;
+  const f = edit ? { ...edit } : { name: '', g: null, theme: null, date: DEFAULT_TEST_DATE };
+  setTitle('אלופי החשבון 🏆 · כיתה ה׳');
+  const draw = (err = '') => {
+    app.innerHTML = `${isFirst ? '' : topbar(edit ? '⚙️ שינוי שם ועיצוב' : '➕ ילד או ילדה חדשים', '#/profile')}
+    <div class="welcome">
+      <div class="class-banner" role="note"><span class="cb-ico">🏆</span><span>אפליקציה לתלמידי ותלמידות<br><b>כיתה ה׳1 האלופים</b></span><span class="cb-ico">🏆</span></div>
+      <section class="w-hero">${(THEMES[f.theme] || THEMES.gym).hero('leap')}
+        <h1>${edit ? 'הפרטים של ' + f.name : 'ברוכים הבאים לאלופי החשבון! 🏆'}</h1>
+        <p class="lead">תרגול לקראת המבחן במתמטיקה · כיתה ה׳</p></section>
+      <form class="card wf" id="wf" novalidate>
+        <div><label class="ttl" for="wname">איך קוראים לך?</label><input id="wname" class="name-inp" maxlength="18" autocomplete="off" value="${String(f.name).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)}" placeholder="השם שלי"></div>
+        <div><span class="ttl">איך לפנות אליך?</span><div class="seg" role="radiogroup">
+          <button type="button" class="opt ${f.g === 'f' ? 'on' : ''}" data-g="f" role="radio" aria-checked="${f.g === 'f'}"><span class="big">👧</span>בת<small>"בואי נתרגל, את אלופה!"</small></button>
+          <button type="button" class="opt ${f.g === 'm' ? 'on' : ''}" data-g="m" role="radio" aria-checked="${f.g === 'm'}"><span class="big">👦</span>בן<small>"בוא נתרגל, אתה אלוף!"</small></button></div></div>
+        <div><span class="ttl">איזה עיצוב הכי מתאים לך?</span><div class="themes" role="radiogroup">
+          ${Object.entries(THEMES).map(([id, t]) => `<button type="button" class="opt th-opt ${f.theme === id ? 'on' : ''}" data-t="${id}" role="radio" aria-checked="${f.theme === id}">${t.hero('')}<span>${t.emoji} ${t.name}</span><span class="sw" data-theme="${id}"><i></i><i></i><i></i></span></button>`).join('')}</div></div>
+        <div><label class="ttl" for="wdate">מתי המבחן?</label><div class="date-row">
+          <input type="date" id="wdate" class="date-inp" value="${f.date || ''}" ${f.date ? '' : 'disabled'}>
+          <label class="chk"><input type="checkbox" id="nodate" ${f.date ? '' : 'checked'}> עוד אין מועד</label></div>
+          <small>נציג ספירה לאחור עד המבחן. אפשר לשנות בכל זמן.</small></div>
+        ${err ? `<div class="w-err" role="alert">${err}</div>` : ''}
+        <button class="btn primary big wide" type="submit">${edit ? 'שמירה ✔' : 'יאללה, מתחילים! ✨'}</button>
+        <small class="center">הכול נשמר רק במכשיר הזה. בלי הרשמה ובלי איסוף מידע.</small>
+      </form></div>`;
+    $$('.sw', app).forEach((el) => { const t = el.dataset.theme; el.querySelectorAll('i').forEach((i, k) => { const v = { gym: ['#CDEEFF', '#E4D5FA', '#FFD6E8'], soccer: ['#CDEEFF', '#D4F5DC', '#FFF1B8'], space: ['#DCE3FF', '#E9DDFF', '#FFE9C7'], ocean: ['#CDEEFF', '#CFF4EE', '#FFE0D2'] }[t][k]; i.style.background = v; }); });
+    const nm = $('#wname'); nm.oninput = () => { f.name = nm.value; };
+    $$('[data-g]', app).forEach((b) => (b.onclick = () => { f.g = b.dataset.g; f.name = nm.value; draw(); }));
+    $$('[data-t]', app).forEach((b) => (b.onclick = () => { f.theme = b.dataset.t; f.name = nm.value; applyTheme(f.theme); draw(); }));
+    $('#nodate').onchange = (e) => { f.name = nm.value; f.date = e.target.checked ? '' : (f.date || DEFAULT_TEST_DATE); draw(); };
+    $('#wdate').onchange = (e) => { f.date = e.target.value; };
+    $('#wf').onsubmit = (e) => {
+      e.preventDefault(); f.name = cleanName(nm.value);
+      if (!f.name) return draw('צריך לכתוב שם 🙂');
+      if (!f.g) return draw('צריך לבחור איך לפנות אליך: בת או בן 🙂');
+      if (!f.theme) return draw('צריך לבחור עיצוב 🙂');
+      upsert(f); loadState(); go('#/');
+    };
+  };
+  draw();
+}
+route(/^#\/profile$/, () => {
+  setTitle('אלופי החשבון 🏆');
+  const c = cur();
+  app.innerHTML = `${topbar('👥 מי מתאמן היום?')}
+  <section class="card"><h3>בחירת משתמש</h3><div class="who">
+    ${profiles().map((p) => `<button class="who-btn ${c && p.id === c.id ? 'cur' : ''}" data-p="${p.id}"><span class="av ${p.theme}">${AV[p.g] || '🙂'}</span><span>${p.name}<small>${THEMES[p.theme]?.emoji || ''} ${THEMES[p.theme]?.name || ''}${c && p.id === c.id ? ' · עכשיו' : ''}</small></span></button>`).join('')}
+  </div><a class="btn soft wide" href="#/welcome/new" style="margin-top:12px">➕ הוספת ילד או ילדה</a></section>
+  ${c ? `<section class="card"><h3>${c.name}</h3><a class="btn soft" href="#/welcome/edit">⚙️ שינוי שם, לשון פנייה, עיצוב ומועד מבחן</a>
+  <p><button class="btn link" id="delp">🗑️ מחיקת ${c.name} מהמכשיר הזה</button></p></section>` : ''}`;
+  $$('[data-p]', app).forEach((b) => (b.onclick = () => { switchTo(b.dataset.p); loadState(); go('#/'); }));
+  const d = $('#delp'); if (d) d.onclick = () => { if (confirm(`למחוק את ${c.name} ואת כל ההתקדמות שלו/שלה מהמכשיר? אי אפשר לבטל.`)) { removeProfile(c.id); loadState(); go(profiles().length ? '#/profile' : '#/welcome'); } };
+});
+
 // =================== מסך הבית ===================
 route(/^#\/?$/, home);
 function home() {
-  document.title = 'ליאור אלופת החשבון 🎀';
+  setTitle('{N} {אלופת|אלוף} החשבון {E}');
   const rec = recommend(), prog = overall();
   const medals = MEDALS.filter((m) => S.medals[m.id]);
   const cards = [
-    ...TOPICS.map((t) => ({ href: `#/topic/${t.id}`, emoji: t.emoji, title: t.title, cls: t.cls, sub: `${t.subs.length} נושאים · ${Math.round(t.subs.reduce((a, s) => a + subProgress(s), 0) / t.subs.length)}%` })),
+    ...TOPICS.map((t) => ({ href: `#/topic/${t.id}`, emoji: temo(t), title: t.title, cls: t.cls, sub: `${t.subs.length} נושאים · ${Math.round(t.subs.reduce((a, s) => a + subProgress(s), 0) / t.subs.length)}%` })),
     { href: '#/exam', emoji: '🏆', title: 'מבחן לדוגמה', cls: 'gold', sub: '20 שאלות · בלי הגבלת זמן' },
     { href: '#/review', emoji: '⭐', title: 'התרגילים שכדאי לי לחזק', cls: 'lilac', sub: S.review.length ? `${S.review.length} תרגילים מחכים` : 'עוד אין — מעולה!' },
     { href: '#/achievements', emoji: '🥇', title: 'ההישגים שלי', cls: 'pink', sub: `${medals.length} מדליות · האימונים שלי` },
     { href: '#table', emoji: '🔢', title: 'לוח הכפל שלי', cls: 'blue', sub: 'תמיד כאן בשבילך', table: true },
   ];
   app.innerHTML = `
+  <div class="home-top"><a class="prof-chip" href="#/profile" aria-label="החלפת משתמש והגדרות"><span>${AV[cur().g]}</span> {N} · החלפה</a></div>
+  <div class="class-banner" role="note"><span class="cb-ico">🏆</span><span>אפליקציה לתלמידי ותלמידות<br><b>כיתה ה׳1 האלופים</b></span><span class="cb-ico">🏆</span></div>
   <section class="hero">
     ${sparkles()}
-    <div class="hero-art">${gymnastLeap('leap')}</div>
+    <div class="hero-art">${theme().hero('leap')}</div>
     <div class="hero-text">
-      <p class="app-name">ליאור אלופת החשבון 🎀</p>
-      <h1>היי ליאור, אלופה שלי! 🎀</h1>
-      <p class="lead">מוכנה לאימון של היום?</p>
+      <p class="app-name">{N} {אלופת|אלוף} החשבון {E}</p>
+      <h1>היי {N}, {אלופה|אלוף} שלי! {E}</h1>
+      <p class="lead">{מוכנה|מוכן} לאימון של היום?</p>
     </div>
   </section>
   <div id="countdown"></div>
@@ -118,7 +184,7 @@ function home() {
     ${S.last && S.last.hash !== '#/' ? `<a class="btn primary big wide" href="${S.last.hash}">▶ להמשיך מאיפה שעצרתי <small>(${S.last.label})</small></a>` : ''}
     <div class="card rec">
       <div class="rec-ico">💡</div>
-      <div><h3>ההמלצה שלי להיום</h3>${rec.sub ? `<p><b>${SUBS[rec.sub].title}</b> — ${rec.why}</p><a class="btn soft" href="#/sub/${rec.sub}">בואי נתחיל ✨</a>` : `<p>${rec.why}</p><a class="btn soft" href="#/exam">למבחן לדוגמה 🏆</a>`}</div>
+      <div><h3>ההמלצה שלי להיום</h3>${rec.sub ? `<p><b>${SUBS[rec.sub].title}</b> — ${rec.why}</p><a class="btn soft" href="#/sub/${rec.sub}">{בואי|בוא} נתחיל ✨</a>` : `<p>${rec.why}</p><a class="btn soft" href="#/exam">למבחן לדוגמה 🏆</a>`}</div>
     </div>
   </section>
   ${ribbonDivider()}
@@ -126,9 +192,10 @@ function home() {
     ${cards.map((c) => `<a class="tcard ${c.cls}" href="${c.href}" ${c.table ? 'data-table="1"' : ''}><span class="tc-emoji">${c.emoji}</span><span class="tc-title">${c.title}</span><span class="tc-sub">${c.sub}</span></a>`).join('')}
   </section>
   <footer class="foot">
-    <div class="foot-art">${gymnastBall('mini')}${gymnastHoop('mini')}</div>
-    <p>אפליקציית תרגול אישית לכיתה ה׳ · ההתקדמות נשמרת במכשיר הזה בלבד</p>
-    <button class="btn link" id="reset">איפוס התקדמות</button>
+    <div class="foot-art">${theme().minis.map((f) => f('mini')).join('')}</div>
+    <p>ההתקדמות נשמרת במכשיר הזה בלבד</p>
+    <a class="btn link" href="#/profile">⚙️ שינוי שם ועיצוב · הוספת ילד או ילדה</a>
+    <button class="btn link" id="reset">איפוס ההתקדמות של {N}</button>
   </footer>`;
   $('[data-table]').onclick = (e) => { e.preventDefault(); openTable(); };
   $('#reset').onclick = () => { if (confirm('למחוק את כל ההתקדמות, הכוכבים והמדליות? אי אפשר לבטל.')) { S = DEF(); save(); render(); } };
@@ -139,10 +206,11 @@ function tickCountdown() {
   clearInterval(cdTimer);
   const upd = () => {
     const el = $('#countdown'); if (!el) return clearInterval(cdTimer);
-    const now = Date.now(), diff = EXAM_DATE - now;
-    if (diff <= 0) { el.innerHTML = now < EXAM_DATE + 864e5 ? '<div class="card countdown today-exam">היום המבחן! בהצלחה אלופה 🎀🏆</div>' : ''; return; }
+    const ET = examTime(); if (!ET) { el.innerHTML = ''; return clearInterval(cdTimer); }
+    const now = Date.now(), diff = ET - now;
+    if (diff <= 0) { el.innerHTML = now < ET + 864e5 ? '<div class="card countdown today-exam">היום המבחן! בהצלחה {אלופה|אלוף} {E}🏆</div>' : ''; return; }
     const d = Math.floor(diff / 864e5), h = Math.floor((diff % 864e5) / 36e5), m = Math.floor((diff % 36e5) / 6e4);
-    el.innerHTML = `<div class="card countdown"><span class="cd-label">עד המבחן (29.12.2026):</span><div class="cd-nums" dir="rtl"><span><b>${d}</b><small>ימים</small></span><span><b>${h}</b><small>שעות</small></span><span><b>${m}</b><small>דקות</small></span></div></div>`;
+    el.innerHTML = `<div class="card countdown"><span class="cd-label">עד המבחן (${cur().date.split('-').reverse().join('.')}):</span><div class="cd-nums" dir="rtl"><span><b>${d}</b><small>ימים</small></span><span><b>${h}</b><small>שעות</small></span><span><b>${m}</b><small>דקות</small></span></div></div>`;
   };
   upd(); cdTimer = setInterval(upd, 20000);
 }
@@ -150,9 +218,9 @@ function tickCountdown() {
 // =================== מסך נושא ===================
 route(/^#\/topic\/(\w+)$/, (tid) => {
   const t = TOPICS.find((x) => x.id === tid); if (!t) return go('#/');
-  app.innerHTML = `${topbar(`${t.emoji} ${t.title}`)}
-  <p class="intro">בחרי נושא. בכל נושא יש שלושה שלבים: <b>בואי נלמד 📖</b>, <b>בואי נתרגל יחד 💕</b> ו<b>עכשיו את האלופה 🏅</b>.</p>
-  <section class="sublist">${t.subs.map((s, i) => { const st = subStat(s), p = subProgress(s); return `<a class="subcard ${t.cls}" href="#/sub/${s}"><span class="sc-num">${i + 1}</span><span class="sc-body"><b>${SUBS[s].title}</b><span class="bar"><i style="width:${p}%"></i></span><small>${mastered(s) ? '🏆 שולטת בנושא!' : st.rounds ? `⭐ הציון הכי טוב: ${st.best}%` : st.learned ? '📖 למדת — אפשר להתאמן' : 'עוד לא התחלת'}</small></span><span class="sc-go">←</span></a>`; }).join('')}</section>`;
+  app.innerHTML = `${topbar(`${temo(t)} ${t.title}`)}
+  <p class="intro">{בחרי|בחר} נושא. בכל נושא יש שלושה שלבים: <b>{בואי|בוא} נלמד 📖</b>, <b>{בואי|בוא} נתרגל יחד 💕</b> ו<b>עכשיו {את|אתה} {האלופה|האלוף} 🏅</b>.</p>
+  <section class="sublist">${t.subs.map((s, i) => { const st = subStat(s), p = subProgress(s); return `<a class="subcard ${t.cls}" href="#/sub/${s}"><span class="sc-num">${i + 1}</span><span class="sc-body"><b>${SUBS[s].title}</b><span class="bar"><i style="width:${p}%"></i></span><small>${mastered(s) ? '🏆 {שולטת|שולט} בנושא!' : st.rounds ? `⭐ הציון הכי טוב: ${st.best}%` : st.learned ? '📖 למדת — אפשר להתאמן' : 'עוד לא התחלת'}</small></span><span class="sc-go">←</span></a>`; }).join('')}</section>`;
 });
 
 // =================== מסך תת-נושא ===================
@@ -161,10 +229,10 @@ route(/^#\/sub\/(\w+)$/, (sub) => {
   const t = topicOf(sub), st = subStat(sub), lv = levelOf(sub);
   app.innerHTML = `${topbar(SUBS[sub].title, `#/topic/${t.id}`)}
   <section class="stages">
-    <a class="stage s1" href="#/learn/${sub}"><span class="st-ico">📖</span><span><b>שלב ראשון – בואי נלמד</b><small>הסבר קצר, המחשה ודוגמה פתורה</small></span>${st.learned ? '<span class="st-done">✔</span>' : ''}</a>
-    <div class="levels card"><h3>בחרי רמה:</h3><div class="lv-row">${[1, 2, 3].map((l) => `<button class="lv ${l === lv ? 'on' : ''}" data-lv="${l}"><span>${LEVELS[l].icon}</span>${LEVELS[l].name}</button>`).join('')}</div></div>
-    <a class="stage s2" href="#/practice/${sub}/guided/${lv}"><span class="st-ico">💕</span><span><b>שלב שני – בואי נתרגל יחד</b><small>5 תרגילים עם רמזים ועזרה בכל שלב</small></span>${st.guided ? '<span class="st-done">✔</span>' : ''}</a>
-    <a class="stage s3" href="#/practice/${sub}/champ/${lv}"><span class="st-ico">🏅</span><span><b>שלב שלישי – עכשיו את האלופה</b><small>8 תרגילים לבד${st.rounds ? ` · הכי טוב: ${st.best}%` : ''}</small></span>${st.rounds ? '<span class="st-done">✔</span>' : ''}</a>
+    <a class="stage s1" href="#/learn/${sub}"><span class="st-ico">📖</span><span><b>שלב ראשון – {בואי|בוא} נלמד</b><small>הסבר קצר, המחשה ודוגמה פתורה</small></span>${st.learned ? '<span class="st-done">✔</span>' : ''}</a>
+    <div class="levels card"><h3>{בחרי|בחר} רמה:</h3><div class="lv-row">${[1, 2, 3].map((l) => `<button class="lv ${l === lv ? 'on' : ''}" data-lv="${l}"><span>${LEVELS[l].icon}</span>${LEVELS[l].name}</button>`).join('')}</div></div>
+    <a class="stage s2" href="#/practice/${sub}/guided/${lv}"><span class="st-ico">💕</span><span><b>שלב שני – {בואי|בוא} נתרגל יחד</b><small>5 תרגילים עם רמזים ועזרה בכל שלב</small></span>${st.guided ? '<span class="st-done">✔</span>' : ''}</a>
+    <a class="stage s3" href="#/practice/${sub}/champ/${lv}"><span class="st-ico">🏅</span><span><b>שלב שלישי – עכשיו {את|אתה} {האלופה|האלוף}</b><small>8 תרגילים לבד${st.rounds ? ` · הכי טוב: ${st.best}%` : ''}</small></span>${st.rounds ? '<span class="st-done">✔</span>' : ''}</a>
   </section>`;
   $$('.lv').forEach((b) => (b.onclick = () => { S.level[sub] = Number(b.dataset.lv); save(); render(); }));
 });
@@ -172,15 +240,15 @@ route(/^#\/sub\/(\w+)$/, (sub) => {
 // =================== בואי נלמד ===================
 route(/^#\/learn\/(\w+)$/, (sub) => {
   const L = LEARN[sub]; if (!L) return go('#/');
-  setLast(`${SUBS[sub].title} – בואי נלמד`);
+  setLast(`${SUBS[sub].title} – {בואי|בוא} נלמד`);
   app.innerHTML = `${topbar(`📖 ${SUBS[sub].title}`, `#/sub/${sub}`)}
   <article class="card learn">
     <p class="big-intro">${L.intro}</p>
     <ul class="points">${L.points.map((p) => `<li>${p}</li>`).join('')}</ul>
   </article>
-  ${L.demo ? `<article class="card demo"><h3>✨ נסי בעצמך</h3><div id="demo"></div></article>` : ''}
-  ${L.example ? `<article class="card example"><h3>🎀 דוגמה פתורה שלב אחר שלב</h3>${L.example}</article>` : ''}
-  <div class="learn-next"><a class="btn primary big" href="#/practice/${sub}/guided/${levelOf(sub)}">הבנתי! בואי נתרגל יחד 💕</a></div>`;
+  ${L.demo ? `<article class="card demo"><h3>✨ {נסי|נסה} בעצמך</h3><div id="demo"></div></article>` : ''}
+  ${L.example ? `<article class="card example"><h3>{E} דוגמה פתורה שלב אחר שלב</h3>${L.example}</article>` : ''}
+  <div class="learn-next"><a class="btn primary big" href="#/practice/${sub}/guided/${levelOf(sub)}">הבנתי! {בואי|בוא} נתרגל יחד 💕</a></div>`;
   subStat(sub).learned = true; save();
   if (L.demo) DEMOS[L.demo]($('#demo'));
 });
@@ -190,7 +258,7 @@ const DEMOS = {
   fracplay(el) {
     let n = 4, on = new Set([0]), shape = 'pie';
     const draw = () => {
-      el.innerHTML = `<p>בחרי לכמה חלקים לחלק, ולחצי על החלקים כדי לצבוע:</p>
+      el.innerHTML = `<p>{בחרי|בחר} לכמה חלקים לחלק, {ולחצי|ולחץ} על החלקים כדי לצבוע:</p>
       <div class="chips">${[2, 3, 4, 5, 6, 8, 10, 12].map((k) => `<button class="chip ${k === n ? 'on' : ''}" data-n="${k}">${k}</button>`).join('')}</div>
       <div class="chips"><button class="chip ${shape === 'pie' ? 'on' : ''}" data-s="pie">עיגול</button><button class="chip ${shape === 'bar' ? 'on' : ''}" data-s="bar">מלבן</button></div>
       <div class="demo-stage">${shape === 'pie' ? pie(n, [...on], { interactive: true, size: 190 }) : fbar(n, [...on], { interactive: true, width: 300, height: 70 })}<div class="demo-val">${M(F(on.size, n))}${on.size === n ? '<small>= שלם אחד!</small>' : `<small>חסר ${M(F(n - on.size, n))} לשלם</small>`}</div></div>`;
@@ -203,7 +271,7 @@ const DEMOS = {
   nlplay(el) {
     let d = 4, t = 1;
     const draw = () => {
-      el.innerHTML = `<p>בחרי לכמה קפיצות לחלק כל שלם, ולחצי על הישר:</p><div class="chips">${[2, 3, 4, 5, 6, 8, 10].map((k) => `<button class="chip ${k === d ? 'on' : ''}" data-d="${k}">${k}</button>`).join('')}</div>
+      el.innerHTML = `<p>{בחרי|בחר} לכמה קפיצות לחלק כל שלם, {ולחצי|ולחץ} על הישר:</p><div class="chips">${[2, 3, 4, 5, 6, 8, 10].map((k) => `<button class="chip ${k === d ? 'on' : ''}" data-d="${k}">${k}</button>`).join('')}</div>
       <div class="demo-stage col">${numberLine({ max: 2, div: d, mark: t, interactive: true })}<div class="demo-val">${M(t % d === 0 ? String(t / d) : t > d ? MX(Math.floor(t / d), t % d, d) : F(t, d))}</div></div>`;
       $$('[data-d]', el).forEach((b) => (b.onclick = () => { d = +b.dataset.d; t = 1; draw(); }));
       $$('.tick-hit', el).forEach((h) => (h.onclick = () => { t = +h.dataset.tick; draw(); }));
@@ -214,7 +282,7 @@ const DEMOS = {
     let base = [1, 2], k = 2;
     const draw = () => {
       const [a, b] = base;
-      el.innerHTML = `<p>הרחבת שבר: כופלות מונה ומכנה באותו מספר. החלק הצבוע נשאר באותו גודל!</p>
+      el.innerHTML = `<p>הרחבת שבר: {כופלות|כופלים} מונה ומכנה באותו מספר. החלק הצבוע נשאר באותו גודל!</p>
       <div class="chips">${[[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [2, 5]].map(([x, y]) => `<button class="chip ${x === a && y === b ? 'on' : ''}" data-b="${x},${y}">${M(F(x, y))}</button>`).join('')}</div>
       <div class="chips"><span>כפול:</span>${[1, 2, 3, 4].map((m) => `<button class="chip ${m === k ? 'on' : ''}" data-k="${m}">${m}</button>`).join('')}</div>
       <div class="demo-stage col">${fbar(b, [...Array(a).keys()], { width: 300, height: 44 })}${fbar(b * k, [...Array(a * k).keys()], { width: 300, height: 44 })}<div class="demo-val">${M(`${F(a, b)} = ${F(`${a}${k > 1 ? ' × ' + k : ''}`, `${b}${k > 1 ? ' × ' + k : ''}`)} = ${F(a * k, b * k)}`)}</div></div>`;
@@ -260,7 +328,7 @@ const DEMOS = {
       const it = info[k], right = k === 'rhombus' ? [] : [0, 1, 2, 3], equal = k === 'rect' ? [[0, 2], [1, 3]] : [[0, 1, 2, 3]];
       el.innerHTML = `<div class="chips">${Object.keys(info).map((x) => `<button class="chip ${x === k ? 'on' : ''}" data-k="${x}">${info[x].name}</button>`).join('')}<button class="chip" data-r="1">↻ לסובב</button></div>
       <div class="demo-stage">${quad({ pts: rotp(it.pts), rightAngles: right, equal, size: 220 })}<ul class="props">${it.props.map((p) => `<li>✔ ${p}</li>`).join('')}</ul></div>
-      <p class="note">סובבי את הצורה — התכונות לא משתנות! ∟ = זווית ישרה, קווקוו קטן = צלעות שוות.</p>`;
+      <p class="note">{סובבי|סובב} את הצורה — התכונות לא משתנות! ∟ = זווית ישרה, קווקוו קטן = צלעות שוות.</p>`;
       $$('[data-k]', el).forEach((b) => (b.onclick = () => { k = b.dataset.k; draw(); }));
       $('[data-r]', el).onclick = () => { ang = (ang + 30) % 360; draw(); };
     };
@@ -340,7 +408,7 @@ function renderQuestion(q, box, ctx) {
       if (selL !== null) $(`[data-l="${selL}"]`, box).classList.add('sel');
     };
     $$('.L', box).forEach((b) => (b.onclick = () => { selL = +b.dataset.l; const r = { ...resp }; delete r[selL]; set(r); paint(); }));
-    $$('.R', box).forEach((b) => (b.onclick = () => { if (selL === null) { toast('קודם לחצי על תיאור מהעמודה הימנית 🙂'); return; } const ri = +b.dataset.r; const r = { ...resp }; for (const k of Object.keys(r)) if (r[k] === ri) delete r[k]; r[selL] = ri; selL = null; set(r); paint(); }));
+    $$('.R', box).forEach((b) => (b.onclick = () => { if (selL === null) { toast('קודם {לחצי|לחץ} על תיאור מהעמודה הימנית 🙂'); return; } const ri = +b.dataset.r; const r = { ...resp }; for (const k of Object.keys(r)) if (r[k] === ri) delete r[k]; r[selL] = ri; selL = null; set(r); paint(); }));
     paint();
   }
 }
@@ -371,12 +439,12 @@ function startPractice({ sub, mode, level }) {
     S.session = ses; save();
   }
   S.level[sub] = level;
-  setLast(`${SUBS[sub].title} – ${mode === 'guided' ? 'בואי נתרגל יחד' : 'עכשיו את האלופה'}`);
+  setLast(`${SUBS[sub].title} – ${mode === 'guided' ? '{בואי|בוא} נתרגל יחד' : 'עכשיו {את|אתה} {האלופה|האלוף}'}`);
   practiceView(ses);
 }
 function reviewHome() {
   if (!S.review.length) {
-    app.innerHTML = `${topbar('⭐ התרגילים שכדאי לי לחזק')}<div class="card center empty">${gymnastBall('mid')}<h2>אין כרגע תרגילים לחיזוק! 🎉</h2><p>כאן יופיעו תרגילים שהיה בהם קצת קשה — כדי שתוכלי לנסות אותם שוב.</p><a class="btn primary" href="#/">לתפריט</a></div>`;
+    app.innerHTML = `${topbar('⭐ התרגילים שכדאי לי לחזק')}<div class="card center empty">${theme().mid[2]('mid')}<h2>אין כרגע תרגילים לחיזוק! 🎉</h2><p>כאן יופיעו תרגילים שהיה בהם קצת קשה — כדי {שתוכלי|שתוכל} לנסות אותם שוב.</p><a class="btn primary" href="#/">לתפריט</a></div>`;
     return;
   }
   const ses = { sub: 'review', mode: 'review', level: 0, qs: S.review.slice(-10).reverse(), i: 0, st: [], done: false };
@@ -392,18 +460,18 @@ function practiceView(ses) {
   app.innerHTML = `${topbar(title, back)}
   <div class="round-dots" aria-label="התקדמות">${ses.qs.map((_, i) => `<span class="${i === ses.i ? 'cur' : ''} ${ses.st[i]?.solved ? (ses.st[i].first ? 'ok' : 'soft') : ''}"></span>`).join('')}</div>
   <article class="card qcard" id="qcard">
-    <div class="qmeta"><span>${isReview ? 'התרגילים שכדאי לי לחזק' : ses.mode === 'guided' ? 'בואי נתרגל יחד 💕' : 'עכשיו את האלופה 🏅'} · תרגיל ${ses.i + 1} מתוך ${ses.qs.length}</span>${q.level ? `<span class="lvchip">${LEVELS[q.level].icon} ${LEVELS[q.level].name}</span>` : `<span class="lvchip">${SUBS[q.sub].title}</span>`}</div>
+    <div class="qmeta"><span>${isReview ? 'התרגילים שכדאי לי לחזק' : ses.mode === 'guided' ? '{בואי|בוא} נתרגל יחד 💕' : 'עכשיו {את|אתה} {האלופה|האלוף} 🏅'} · תרגיל ${ses.i + 1} מתוך ${ses.qs.length}</span>${q.level ? `<span class="lvchip">${LEVELS[q.level].icon} ${LEVELS[q.level].name}</span>` : `<span class="lvchip">${SUBS[q.sub].title}</span>`}</div>
     <div id="qbox"></div>
-    ${q.vert ? `<div class="nb-box" id="nbbox"><h4>📒 ${ses.mode === 'guided' ? 'בואי נפתור יחד במאונך, שלב אחר שלב:' : 'המחברת שלי — פותרות במאונך:'}</h4>${vertSlot(q.vert, ses.mode === 'guided' ? 'solve' : 'interactive')}</div>` : ''}
+    ${q.vert ? `<div class="nb-box" id="nbbox"><h4>📒 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד במאונך, שלב אחר שלב:' : 'המחברת שלי — {פותרות|פותרים} במאונך:'}</h4>${vertSlot(q.vert, ses.mode === 'guided' ? 'solve' : 'interactive')}</div>` : ''}
     ${ses.mode === 'guided' ? '<div id="guided"></div>' : ''}
     <div class="feedback" id="fb" aria-live="polite"></div>
     <div class="hintbox" id="hints"></div>
     <div class="solbox" id="sol"></div>
     <div class="actions">
-      <button class="btn primary big" id="check">בדקי תשובה ✔</button>
-      <button class="btn soft" id="hint">💡 אני צריכה רמז</button>
-      <button class="btn soft" id="explain">📖 תסבירי לי איך פותרים</button>
-      <button class="btn soft" id="retry" hidden>🔄 נסי שוב</button>
+      <button class="btn primary big" id="check">{בדקי|בדוק} תשובה ✔</button>
+      <button class="btn soft" id="hint">💡 אני {צריכה|צריך} רמז</button>
+      <button class="btn soft" id="explain">📖 {תסבירי|תסביר} לי איך פותרים</button>
+      <button class="btn soft" id="retry" hidden>🔄 {נסי|נסה} שוב</button>
       <button class="btn next" id="next">לתרגיל הבא ←</button>
     </div>
   </article>
@@ -424,13 +492,13 @@ function practiceView(ses) {
     let html = '';
     if (q.guide) html += `<div class="guide-vis">${q.guide}</div>`;
     if (q.steps && q.steps.length) {
-      html += `<div class="steps"><h4>💕 בואי נפתור יחד, צעד אחר צעד:</h4>`;
+      html += `<div class="steps"><h4>💕 {בואי|בוא} נפתור יחד, צעד אחר צעד:</h4>`;
       q.steps.forEach((s, i) => {
         if (i > qs.stepAt) return;
         const done = i < qs.stepAt;
         html += `<div class="step ${done ? 'done' : ''}"><span class="step-n">${i + 1}</span><span class="step-l">${s.label}</span>${done ? `<b class="step-v" dir="ltr">${s.value} ✔</b>` : `<input class="inp small" inputmode="numeric" dir="ltr" id="stepin"><button class="btn soft sm" id="stepok">בדיקה</button>`}</div>`;
       });
-      if (qs.stepAt >= q.steps.length) html += `<p class="step-fin">מעולה! עכשיו כתבי את התשובה הסופית למעלה ✨</p>`;
+      if (qs.stepAt >= q.steps.length) html += `<p class="step-fin">מעולה! עכשיו {כתבי|כתוב} את התשובה הסופית למעלה ✨</p>`;
       html += `</div>`;
     }
     g.innerHTML = html;
@@ -451,7 +519,7 @@ function practiceView(ses) {
   $('#retry').onclick = () => { qs.resp = null; $('#fb').innerHTML = ''; $('#retry').hidden = true; draw(); saveSes(); };
   $('#check').onclick = () => {
     const res = checkAnswer(q, qs.resp);
-    if (res === null) { $('#fb').innerHTML = `<div class="fb info">עוד לא ענית 🙂 ${q.answer.kind === 'frac' ? 'מלאי מונה ומכנה.' : ''}</div>`; return; }
+    if (res === null) { $('#fb').innerHTML = `<div class="fb info">עוד לא ענית 🙂 ${q.answer.kind === 'frac' ? '{מלאי|מלא} מונה ומכנה.' : ''}</div>`; return; }
     qs.tries++;
     if (qs.first === null) qs.first = res;
     S.answered++;
@@ -459,12 +527,12 @@ function practiceView(ses) {
       qs.solved = true; S.correct++; S.stars++;
       if (isReview) S.review = S.review.filter((x) => x.id !== q.id);
       const st = subStat(q.sub); st.total++; if (qs.first) st.ok++;
-      $('#fb').innerHTML = `<div class="fb good"><span class="pop">⭐</span> ${pick(PRAISE)} <small>+1 כוכב</small></div>`;
+      $('#fb').innerHTML = `<div class="fb good"><span class="pop">⭐</span> ${pick([...PRAISE, theme().praise])} <small>+1 כוכב</small></div>`;
       $('#qcard').classList.add('success'); sparkle($('#qcard')); lockUI(true); renderGuidedSolved(); draw();
     } else {
       if (qs.tries === 1 && !isReview && !S.review.some((x) => x.prompt === q.prompt && x.visual === q.visual)) { S.review.push(q); if (S.review.length > 40) S.review.shift(); }
       qs.hint = Math.min(q.hints.length, qs.hint + 1); showHints();
-      $('#fb').innerHTML = `<div class="fb soft">${pick(ENCOURAGE)}${qs.tries >= 2 ? ' <br><small>רוצה לראות איך פותרים? לחצי על "תסבירי לי איך פותרים" 📖</small>' : ''}</div>`;
+      $('#fb').innerHTML = `<div class="fb soft">${pick(ENCOURAGE)}${qs.tries >= 2 ? ' <br><small>רוצה לראות איך פותרים? {לחצי|לחץ} על "{תסבירי|תסביר} לי איך פותרים" 📖</small>' : ''}</div>`;
       $('#retry').hidden = false;
       if (qs.tries >= 2 && !qs.sol) $('#explain').classList.add('pulse');
     }
@@ -488,17 +556,17 @@ function finishRound(ses) {
     bonus = 3; S.stars += bonus; ses.done = true; S.session = null;
   }
   save();
-  const msg = pct >= 90 ? 'ביצוע של אלופה! 🏆' : pct >= 70 ? 'אימון מצוין! 🎀' : pct >= 40 ? 'יפה מאוד! עוד קצת אימון ותגיעי לשם 💜' : 'כל אימון מקדם אותך! 🌸';
+  const msg = pct >= 90 ? 'ביצוע של {אלופה|אלוף}! 🏆' : pct >= 70 ? 'אימון מצוין! {E}' : pct >= 40 ? 'יפה מאוד! עוד קצת אימון {ותגיעי|ותגיע} לשם 💜' : 'כל אימון מקדם אותך! 🌸';
   const back = ses.mode === 'review' ? '#/' : `#/sub/${ses.sub}`;
   app.innerHTML = `${topbar('סיום אימון', back)}
   <section class="card center finish">
-    ${gymnastLeap('leap mid')}
+    ${theme().mid[0]('leap mid')}
     <h2>${msg}</h2>
     <p class="big-num">פתרת ${solved} תרגילים${ses.mode === 'champ' ? ` · ${ok} מתוך ${n} בניסיון הראשון` : ''}</p>
     <p>⭐ צברת עוד כוכבים${bonus ? ` (כולל בונוס ${bonus} על סיום האימון)` : ''}!</p>
     <div class="actions center">
       ${ses.mode === 'review' ? '<a class="btn primary big" href="#/review">עוד תרגילים לחיזוק</a>' : `<button class="btn primary big" id="again">עוד סבב 🔁</button>`}
-      ${ses.mode === 'guided' ? `<a class="btn soft big" href="#/practice/${ses.sub}/champ/${ses.level}">עכשיו את האלופה 🏅</a>` : ''}
+      ${ses.mode === 'guided' ? `<a class="btn soft big" href="#/practice/${ses.sub}/champ/${ses.level}">עכשיו {את|אתה} {האלופה|האלוף} 🏅</a>` : ''}
       ${ses.mode === 'champ' && ses.level < 3 && pct >= 80 ? `<a class="btn soft big" href="#/practice/${ses.sub}/champ/${ses.level + 1}">לרמה הבאה: ${LEVELS[ses.level + 1].name} ${LEVELS[ses.level + 1].icon}</a>` : ''}
       <a class="btn ghost" href="${back}">חזרה לתפריט</a>
     </div>
@@ -514,12 +582,12 @@ route(/^#\/exam$/, () => {
   if (S.exam) return examView();
   app.innerHTML = `${topbar('🏆 מבחן לדוגמה')}
   <section class="card center exam-intro">
-    ${gymnastHoop('mid')}
+    ${theme().mid[1]('mid')}
     <h2>מבחן לדוגמה — 20 שאלות</h2>
-    <p class="note-box">שימי לב: זהו <b>מבחן תרגול</b> המבוסס על רשימת הנושאים — ולא המבחן האמיתי של המורה.</p>
-    <ul class="exam-list"><li>🎀 4 שאלות כפל וחילוק</li><li>🩵 4 שאלות פעולות חשבון וסדר פעולות</li><li>💜 6 שאלות שברים</li><li>🩷 4 שאלות גיאומטריה</li><li>📊 2 שאלות דיאגרמות</li></ul>
+    <p class="note-box">{שימי|שים} לב: זהו <b>מבחן תרגול</b> המבוסס על רשימת הנושאים — ולא המבחן האמיתי של המורה.</p>
+    <ul class="exam-list"><li>${temo(TOPICS[0])} 4 שאלות כפל וחילוק</li><li>${temo(TOPICS[1])} 4 שאלות פעולות חשבון וסדר פעולות</li><li>${temo(TOPICS[2])} 6 שאלות שברים</li><li>${temo(TOPICS[3])} 4 שאלות גיאומטריה</li><li>📊 2 שאלות דיאגרמות</li></ul>
     <p>כל שאלה שווה 5 נקודות. <b>אין הגבלת זמן.</b> אפשר לעבור בין שאלות, לחזור אחורה ולסמן שאלות 🚩.<br>מותר להשתמש בלוח הכפל כמה שרוצים 🔢 — בלי הורדת נקודות!</p>
-    <button class="btn primary big" id="start">בהצלחה! להתחלת המבחן 🎀</button>
+    <button class="btn primary big" id="start">בהצלחה! להתחלת המבחן {E}</button>
     ${S.exams.length ? `<p class="small">ציון קודם: ${S.exams[S.exams.length - 1].score}</p>` : ''}
   </section>`;
   $('#start').onclick = () => { S.exam = { qs: makeExam(), resp: {}, flags: {}, i: 0 }; save(); examView(); };
@@ -536,7 +604,7 @@ function examView() {
     ${q.vert ? `<div class="nb-box"><h4>📒 טיוטה במאונך</h4>${vertSlot(q.vert, 'scratch')}</div>` : ''}
     <div class="actions exam-actions">
       <button class="btn soft" id="prev" ${E.i === 0 ? 'disabled' : ''}>→ הקודמת</button>
-      <button class="btn ghost flagbtn ${E.flags[E.i] ? 'on' : ''}" id="flag">🚩 ${E.flags[E.i] ? 'מסומנת לחזרה' : 'סמני לחזרה'}</button>
+      <button class="btn ghost flagbtn ${E.flags[E.i] ? 'on' : ''}" id="flag">🚩 ${E.flags[E.i] ? 'מסומנת לחזרה' : '{סמני|סמן} לחזרה'}</button>
       ${E.i < 19 ? '<button class="btn primary" id="nextq">הבאה ←</button>' : '<button class="btn primary" id="fin2">סיום המבחן 🏁</button>'}
     </div>
   </article>
@@ -569,7 +637,7 @@ route(/^#\/exam\/results$/, () => {
   const R = S.lastExam; if (!R) return go('#/exam');
   const weakest = Object.entries(R.by).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n)[0];
   const weakSub = (() => { const i = R.qs.findIndex((q, k) => !R.res[k]); return i >= 0 ? R.qs[i].sub : null; })();
-  const msg = R.score >= 90 ? 'ביצוע של אלופה! 🏆' : R.score >= 75 ? 'כל הכבוד! את בדרך הנכונה 🎀' : R.score >= 50 ? 'יפה! עם עוד קצת אימון תגיעי רחוק 💜' : 'כל מבחן תרגול מלמד אותנו משהו 🌸';
+  const msg = R.score >= 90 ? 'ביצוע של {אלופה|אלוף}! 🏆' : R.score >= 75 ? 'כל הכבוד! {את|אתה} בדרך הנכונה {E}' : R.score >= 50 ? 'יפה! עם עוד קצת אימון {תגיעי|תגיע} רחוק 💜' : 'כל מבחן תרגול מלמד אותנו משהו 🌸';
   app.innerHTML = `${topbar('🏆 תוצאות המבחן')}
   <section class="card center result">
     ${medalSVG(R.score >= 85 ? 'gold' : R.score >= 70 ? 'silver' : 'bronze', R.score >= 85 ? '🥇' : '⭐', 100)}
@@ -595,11 +663,11 @@ route(/^#\/achievements$/, () => {
   <section class="stats">
     <div class="stat"><span class="stat-ico">⭐</span><b>${S.stars}</b><small>כוכבים</small></div>
     <div class="stat"><span class="stat-ico">✔</span><b>${S.correct}</b><small>תשובות נכונות</small></div>
-    <div class="stat"><span class="stat-ico">🎀</span><b>${S.rounds}</b><small>אימונים</small></div>
+    <div class="stat"><span class="stat-ico">{E}</span><b>${S.rounds}</b><small>אימונים</small></div>
   </section>
   <section class="card"><h3>המדליות שלי</h3><div class="medals">${MEDALS.map((m) => `<div class="medal ${S.medals[m.id] ? 'got' : 'locked'}">${medalSVG(m.tone, m.icon, 64)}<b>${m.name}</b><small>${m.desc}</small></div>`).join('')}</div></section>
-  <section class="card"><h3>📒 האימונים שלי</h3>${TOPICS.map((t) => `<div class="my-topic"><h4>${t.emoji} ${t.title}</h4>${t.subs.map((s) => { const st = subStat(s); return `<a class="my-sub" href="#/sub/${s}"><span>${SUBS[s].title}</span><span class="badges">${st.learned ? '📖' : '<i>📖</i>'}${st.guided ? '💕' : '<i>💕</i>'}${st.rounds ? '🏅' : '<i>🏅</i>'}${mastered(s) ? '🏆' : ''}</span><span class="pct">${st.rounds ? st.best + '%' : '—'}</span></a>`; }).join('')}</div>`).join('')}
-  <p class="small">📖 למדתי · 💕 תרגלתי יחד · 🏅 התאמנתי לבד · 🏆 שולטת (80% ומעלה ברמת אימון או מבחן)</p></section>
+  <section class="card"><h3>📒 האימונים שלי</h3>${TOPICS.map((t) => `<div class="my-topic"><h4>${temo(t)} ${t.title}</h4>${t.subs.map((s) => { const st = subStat(s); return `<a class="my-sub" href="#/sub/${s}"><span>${SUBS[s].title}</span><span class="badges">${st.learned ? '📖' : '<i>📖</i>'}${st.guided ? '💕' : '<i>💕</i>'}${st.rounds ? '🏅' : '<i>🏅</i>'}${mastered(s) ? '🏆' : ''}</span><span class="pct">${st.rounds ? st.best + '%' : '—'}</span></a>`; }).join('')}</div>`).join('')}
+  <p class="small">📖 למדתי · 💕 תרגלתי יחד · 🏅 התאמנתי לבד · 🏆 {שולטת|שולט} (80% ומעלה ברמת אימון או מבחן)</p></section>
   <section class="card"><h3>💪 מה כדאי לחזק</h3>${weak.length || S.review.length ? `<ul>${weak.map((s) => `<li><a href="#/sub/${s}">${SUBS[s].title}</a> — בפעם האחרונה: ${subStat(s).last}%</li>`).join('')}${S.review.length ? `<li><a href="#/review">${S.review.length} תרגילים שמורים לחיזוק</a></li>` : ''}</ul>` : '<p>כרגע אין נושא שדורש חיזוק — מעולה! 🌟</p>'}</section>
   ${S.exams.length ? `<section class="card"><h3>🏆 מבחנים לדוגמה</h3><ul>${S.exams.slice(-8).reverse().map((e) => `<li>${new Date(e.date).toLocaleDateString('he-IL')} — ציון <b>${e.score}</b></li>`).join('')}</ul>${S.lastExam ? '<a class="btn soft" href="#/exam/results">לתוצאות המבחן האחרון</a>' : ''}</section>` : ''}`;
 });
@@ -615,7 +683,7 @@ function buildTable() {
     <div class="t-pickers"><div><small>מספר ראשון (שורה)</small><div class="t-row" data-k="r">${[...Array(10)].map((_, i) => `<button data-v="${i + 1}">${i + 1}</button>`).join('')}</div></div>
     <div><small>מספר שני (עמודה)</small><div class="t-row" data-k="c">${[...Array(10)].map((_, i) => `<button data-v="${i + 1}">${i + 1}</button>`).join('')}</div></div></div>
     <div class="t-wrap"><table class="mtable" dir="ltr"><tbody>${[...Array(11)].map((_, r) => `<tr>${[...Array(11)].map((_, c) => (r === 0 && c === 0 ? '<th class="corner">×</th>' : r === 0 ? `<th data-c="${c}">${c}</th>` : c === 0 ? `<th data-r="${r}">${r}</th>` : `<td data-r="${r}" data-c="${c}">${r * c}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>
-    <p class="t-tip">💡 <b>גם לחילוק!</b> כדי לפתור ${M('56 ÷ 7')}, חפשי בשורה של 7 את המספר 56 ובדקי באיזו עמודה הוא נמצא — בעמודה של 8. לכן ${M('56 ÷ 7 = 8')}.</p>
+    <p class="t-tip">💡 <b>גם לחילוק!</b> כדי לפתור ${M('56 ÷ 7')}, {חפשי|חפש} בשורה של 7 את המספר 56 {ובדקי|ובדוק} באיזו עמודה הוא נמצא — בעמודה של 8. לכן ${M('56 ÷ 7 = 8')}.</p>
   </div>`;
   document.body.appendChild(tbl);
   const paint = () => {
@@ -649,13 +717,13 @@ $('#fab').onclick = openTable;
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.classList.add('show'), 10); setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 2200); }
 function sparkle(el) {
   if (!el) return; const r = el.getBoundingClientRect();
-  for (let i = 0; i < 10; i++) { const s = document.createElement('span'); s.className = 'spark'; s.textContent = pick(['✨', '⭐', '💖', '🎀']); s.style.left = r.left + r.width * Math.random() + 'px'; s.style.top = r.top + Math.min(r.height, 300) * Math.random() + 'px'; document.body.appendChild(s); setTimeout(() => s.remove(), 1200); }
+  for (let i = 0; i < 10; i++) { const s = document.createElement('span'); s.className = 'spark'; s.textContent = pick(theme().sparks); s.style.left = r.left + r.width * Math.random() + 'px'; s.style.top = r.top + Math.min(r.height, 300) * Math.random() + 'px'; document.body.appendChild(s); setTimeout(() => s.remove(), 1200); }
 }
 function confetti(n = 150) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const c = document.createElement('canvas'); c.className = 'confetti'; document.body.appendChild(c);
   const W = (c.width = innerWidth * devicePixelRatio), H = (c.height = innerHeight * devicePixelRatio); const x = c.getContext('2d');
-  const cols = ['#FFB3D4', '#FF8DBE', '#CDEEFF', '#8FD3F7', '#E4D5FA', '#C7A6F7', '#FFE48A', '#ffffff'];
+  const cols = theme().confetti;
   const ps = [...Array(n)].map(() => ({ x: Math.random() * W, y: -Math.random() * H * 0.5, vx: (Math.random() - 0.5) * 3, vy: 2 + Math.random() * 4, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.2, s: (5 + Math.random() * 8) * devicePixelRatio, c: pick(cols), k: Math.random() < 0.25 ? 'rib' : Math.random() < 0.5 ? 'c' : 'r' }));
   let t = 0; const step = () => {
     x.clearRect(0, 0, W, H); t++;
@@ -671,4 +739,5 @@ function confetti(n = 150) {
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
 }
+startGx();
 render();
