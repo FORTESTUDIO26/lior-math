@@ -477,6 +477,13 @@ function practiceView(ses) {
   </article>
   <div class="bottom-nav"><a class="btn ghost" href="${back}">↩ חזרה לתפריט</a></div>`;
   const qbox = $('#qbox');
+  const nbb = $('#nbbox');
+  if (nbb) nbb.addEventListener('vert-solved', (e) => {
+    const inp = $('#qbox input.inp'); if (!inp || qs.solved || inp.value) return;
+    inp.value = String(e.detail.answer); inp.dispatchEvent(new Event('input', { bubbles: true }));
+    toast('📝 התשובה מהמחברת הועתקה למעלה — {לחצי|לחץ} "{בדקי|בדוק} תשובה"');
+    inp.scrollIntoView({ block: 'center' });
+  });
   const draw = () => renderQuestion(q, qbox, { resp: qs.resp, locked: qs.solved, onChange: (r) => { qs.resp = r; saveSes(); }, onEnter: () => $('#check').click() });
   const saveSes = () => { if (!isReview) { S.session = ses; save(); } };
   draw();
