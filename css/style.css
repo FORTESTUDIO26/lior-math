@@ -499,3 +499,4 @@ html[data-theme="soccer"] .bg-deco span { border-color: rgba(255, 255, 255, .5);
 .dvi { font: inherit; font-weight: 800; text-align: center; height: 1.7em; border: 2.5px dashed var(--lilacD); border-radius: 10px; background: var(--lilacL); color: #000; padding: 0; }
 .dvi:focus { outline: 3px solid var(--blueD); background: #fff; }
 .dvi.err { border-color: var(--pinkD); background: var(--pinkL); }
+.bonus-note { background: var(--lilacL); border: 2px dashed var(--lilacD); border-radius: 16px; padding: 10px 12px; }
