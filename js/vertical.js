@@ -238,6 +238,7 @@ export function buildVert(spec) {
   if (op === 'mul') return buildMul(a, b);
   if (op === 'add') return buildAdd(a, b);
   if (op === 'sub') return buildSub(a, b);
+  if (op === 'dist') { const D = buildDist(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: x.inputs.map((v) => ({ v })) })) }, answer: D.res }; }
   if (op === 'ldiv') return fin(buildLongDiv(a, b));
   if (op === 'sdiv') return fin(buildShortDiv(a, b));
   throw new Error('unknown op ' + op);
@@ -307,6 +308,7 @@ function renderGrid(sh, shown, st) {
 export function mountVert(slot, hooks = {}) {
   if (slot.dataset.ready) return; slot.dataset.ready = '1';
   const spec = JSON.parse(slot.dataset.vert), mode = slot.dataset.mode || 'full';
+  if (spec.op === 'dist') return mountDist(slot, spec, mode);
   const { sheet: sh, answer: ANS } = buildVert(spec);
   const N = sh.steps.length;
   const st = { shown: mode === 'full' ? N - 1 : -1, solving: mode === 'solve', vals: {}, errs: null, msg: '', tries: 0, scratch: mode === 'scratch' };
@@ -384,3 +386,104 @@ const NUM = '\\d+(?:,\\d{3})*';
 const ltr = (t) => String(t).replace(new RegExp(`(\\()?((?:=\\s*)?${NUM}(?:\\s*[×÷+−=\\-]\\s*${NUM})*)(\\)?[.,:]?)`, 'g'), (_, o, m, e) => `<span class="nw">${o || ''}<span class="m" dir="ltr">${m.replace(/\d{5,}/g, (n) => Number(n).toLocaleString('en-US'))}</span>${e}</span>`);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export function hydrateVert(root, hooks) { root.querySelectorAll('.vert-slot:not([data-ready])').forEach((s) => mountVert(s, hooks)); }
+
+// ---------------- חוק הפילוג: שלב אחר שלב ----------------
+export function buildDist({ a, b, s }) {
+  const n = s === 'b' ? b : a, m = s === 'b' ? a : b;
+  const parts = String(n).split('').map((d, i, arr) => Number(d) * 10 ** (arr.length - 1 - i)).filter((x) => x > 0);
+  const ex = (p) => (s === 'b' ? `${m} × ${p}` : `${p} × ${m}`);
+  const prods = parts.map((p) => p * m), res = a * b;
+  const names = parts.length === 3 ? 'מאות, עשרות ואחדות' : 'עשרות ואחדות';
+  const steps = [{ title: 'מפרקים', eq: `${n} = ${parts.join(' + ')}`, inputs: parts.map(String), phase: 0,
+    say: `{מפרקות|מפרקים} את ${n} ל${names}: ${parts.join(' + ')}.`, q: `${n} = ${parts.map(() => '?').join(' + ')}`, qh: `{פרקי|פרק} ל${names}.` }];
+  parts.forEach((p, i) => {
+    const z = String(p).length - 1, d = p / 10 ** z;
+    const trick = z > 0 ? (s === 'b' ? `${m} × ${d} = ${m * d}, {ומוסיפות|ומוסיפים} ${'0'.repeat(z)} ← ${fmtN(prods[i])}` : `${d} × ${m} = ${d * m}, {ומוסיפות|ומוסיפים} ${'0'.repeat(z)} ← ${fmtN(prods[i])}`) : '';
+    steps.push({ title: 'כופלים', eq: `${ex(p)} = ${prods[i]}`, inputs: [String(prods[i])], phase: 1, part: i,
+      say: z > 0 ? (d === 1 ? `טריק: כפול ${p}? {מוסיפות|מוסיפים} ${'0'.repeat(z)} בסוף ← ${fmtN(prods[i])}` : `טריק: ${trick}`) : `${ex(p)} = ${prods[i]}.`, q: `${ex(p)} = ?`, qh: z > 0 ? (d === 1 ? `טריק: כפול ${p}? {הוסיפי|הוסף} ${'0'.repeat(z)} בסוף.` : `טריק: {כפלי|כפול} ${s === 'b' ? `${m} × ${d}` : `${d} × ${m}`} {והוסיפי|והוסף} ${'0'.repeat(z)} בסוף.`) : '', table: z === 0 && m <= 10 ? m : (s !== 'b' && m <= 10 ? m : 0) });
+  });
+  steps.push({ title: 'מחברים', eq: `${prods.join(' + ')} = ${res}`, inputs: [String(res)], phase: 2,
+    say: `{מחברות|מחברים} את התוצאות. התשובה: ${fmtN(res)} 🎉`, q: `${prods.join(' + ')} = ?`, qh: '' });
+  steps.forEach((x) => { x.text = x.say; x.ask = [x.q, x.qh].filter(Boolean).join(' '); });
+  return { n, m, parts, prods, res, steps, ex };
+}
+const fmtN = (x) => (x >= 10000 ? x.toLocaleString('en-US') : String(x));
+const DCYCLE = ['✂️ מפרקים', '✖️ כופלים', '➕ מחברים'];
+function mountDist(slot, spec, mode) {
+  const D = buildDist(spec), N = D.steps.length;
+  if (mode === 'scratch') { slot.innerHTML = ''; return; }
+  const st = { shown: mode === 'full' ? N - 1 : -1, solving: mode === 'solve', vals: {}, errs: null, msg: '', tries: 0 };
+  const val = (k, idx, text, solveK) => {
+    if (solveK === k) { const i = idx; const e = st.errs && st.errs.has(String(i)); return `<input class="dvi nci ${e ? 'err' : ''}" data-i="${i}" inputmode="numeric" maxlength="${k === 0 ? Math.max(...D.steps[0].inputs.map((x) => x.length)) : D.steps[k].inputs[i].length}" value="${st.vals[i] || ''}" aria-label="מספר חסר" style="width:${D.steps[k].inputs[i].length * 0.72 + 0.9}em">`; }
+    return st.shown >= k ? `<b class="dv">${text}</b>` : '<span class="dq">?</span>';
+  };
+  const board = (solveK) => {
+    const sh = st.shown, k0 = solveK ?? -9;
+    const reach = Math.max(sh, solveK ?? -1);
+    let h = `<div class="dboard"><div class="dhead" dir="ltr">${spec.a} × ${spec.b}</div>`;
+    if (reach >= 0) {
+      h += `<div class="dbar" dir="ltr">${D.parts.map((p, i) => `<div class="dblk c${i} ${solveK === i + 1 ? 'focus' : ''}" style="flex:${Math.max(p, D.n / 5)}"><small>${sh >= 0 ? D.ex(p) : '?'}</small><b>${sh >= i + 1 ? fmtN(D.prods[i]) : ''}</b></div>`).join('')}</div>`;
+      h += `<div class="dline" dir="ltr"><span>=</span> ${D.parts.map((p, i) => `<span class="dpar c${i}">(${spec.s === 'b' ? `${D.m} × ${val(0, i, p, k0)}` : `${val(0, i, p, k0)} × ${D.m}`})</span>`).join(' + ')}</div>`;
+    }
+    if (reach >= 1) h += `<div class="dline" dir="ltr"><span>=</span> ${D.parts.map((_, i) => (reach >= i + 1 ? `<span class="c${i}t">${val(i + 1, 0, fmtN(D.prods[i]), k0)}</span>` : '<span class="dq">?</span>')).join(' + ')}</div>`;
+    if (reach >= N - 1) h += `<div class="dline fin" dir="ltr"><span>=</span> ${val(N - 1, 0, fmtN(D.res), k0)}</div>`;
+    return h + '</div>';
+  };
+  const draw = () => {
+    const solveK = st.solving && st.shown < N - 1 ? st.shown + 1 : null;
+    let h = board(solveK);
+    if (mode === 'full') h += `<ol class="vsteps">${D.steps.map((x) => `<li>${ltr(x.say)}</li>`).join('')}</ol>`;
+    else {
+      const done = st.shown >= N - 1, cur = D.steps[solveK !== null ? solveK : st.shown];
+      h += `<div class="vcycle" dir="rtl">${DCYCLE.map((c, i) => `<span class="${cur && cur.phase === i ? 'on' : ''}">${c}</span>`).join('')}</div>`;
+      let bub;
+      if (solveK !== null) { const x = D.steps[solveK]; bub = `<div class="vq"><span class="m big" dir="ltr">${ltrPlain(x.q)}</span></div><small>${x.qh ? ltr(x.qh) : '{כתבי|כתוב} במשבצות'}</small>`; }
+      else if (st.shown < 0) bub = `<div class="vq"><span>איך פותרים? {לחצי|לחץ} <b>הבא</b> 👇</span></div>`;
+      else { const x = D.steps[st.shown]; bub = `<div class="vsay">${ltr(x.say)}</div>`; }
+      h += `<div class="vbub ${solveK !== null ? 'solving' : ''} ${st.msgCls || ''}" aria-live="polite">${bub}${st.msg ? `<div class="vmsg2">${st.msg}</div>` : ''}</div>`;
+      if (solveK !== null) h += `<div class="vbtns"><button class="btn soft sm" data-a="help">💡 עזרה</button>${D.steps[solveK].table ? '<button class="btn soft sm" data-a="table">🔢 {חפשי|חפש} בלוח הכפל</button>' : ''}<button class="btn ghost sm" data-a="stopsolve">👀 רק להסתכל</button></div>`;
+      else h += `<div class="vbtns main">${st.shown >= 0 ? '<button class="btn ghost" data-a="prev" aria-label="שלב קודם">◀</button>' : ''}${done ? '<button class="btn soft" data-a="reset">↺ עוד פעם</button>' : '<button class="btn primary big" data-a="next">הבא ▶</button>'}${done ? '' : '<button class="btn soft" data-a="solve">✏️ עכשיו אני</button>'}</div>${done ? '' : '<button class="btn link sm" data-a="full">👀 לראות את כל הפתרון</button>'}`;
+    }
+    slot.innerHTML = h;
+    const ins = [...slot.querySelectorAll('.dvi')];
+    ins.forEach((inp) => {
+      inp.oninput = () => {
+        inp.value = inp.value.replace(/\D/g, ''); st.vals[inp.dataset.i] = inp.value;
+        const need = D.steps[solveK].inputs;
+        if (solveK !== 0 && inp.value.length >= need[+inp.dataset.i].length) { const nx = ins.find((o) => !(st.vals[o.dataset.i] || '').length); if (nx) nx.focus({ preventScroll: true }); }
+        const full = solveK === 0 ? need.every((_, i) => (st.vals[i] || '').length) && need.reduce((t, _, i) => t + (st.vals[i] || '').length, 0) >= need.join('').length : need.every((y, i) => (st.vals[i] || '').length >= y.length);
+        if (full) setTimeout(() => act('check'), 150);
+      };
+    });
+    if (solveK !== null && ins.length && st.focus) { (ins.find((o) => !o.value) || ins[0]).focus({ preventScroll: true }); st.focus = false; }
+    slot.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => act(b.dataset.a)));
+  };
+  const act = (a) => {
+    if (a === 'table') { const x = D.steps[st.shown + 1]; document.dispatchEvent(new CustomEvent('open-table', { detail: { r: x && x.table } })); return; }
+    st.msg = ''; st.msgCls = ''; st.errs = null;
+    if (a === 'next' || a === 'help') { st.shown = Math.min(N - 1, st.shown + 1); st.vals = {}; st.tries = 0; st.focus = true; if (a === 'help') { st.msg = 'ככה עושים את השלב הזה 👆 עכשיו {נסי|נסה} את הבא!'; st.msgCls = 'info'; if (st.shown >= N - 1) st.solving = false; } }
+    if (a === 'full') { st.shown = N - 1; st.solving = false; }
+    if (a === 'reset') { st.shown = -1; st.vals = {}; }
+    if (a === 'prev') st.shown = Math.max(-1, st.shown - 1);
+    if (a === 'solve') { st.solving = true; st.focus = true; st.tries = 0; }
+    if (a === 'stopsolve') st.solving = false;
+    if (a === 'check') {
+      const k = st.shown + 1, step = D.steps[k];
+      let wrong = step.inputs.map((x, i) => ((st.vals[i] ?? '').replace(/^0+(?=\d)/, '') === x ? null : i)).filter((x) => x !== null);
+      if (k === 0 && wrong.length) { // פירוק בכל סדר מתקבל
+        const got = step.inputs.map((_, i) => (st.vals[i] || '').replace(/^0+(?=\d)/, '')).sort().join(','), exp = [...step.inputs].sort().join(',');
+        if (got === exp) wrong = [];
+      }
+      if (!wrong.length) {
+        st.shown = k; st.vals = {}; st.tries = 0; st.focus = true;
+        st.msg = st.shown >= N - 1 ? 'פתרת לבד את כל התרגיל! 🏅' : pick(['נכון! ⭐', 'יפה! ✨', 'בדיוק! 💜', 'מעולה! {E}']); st.msgCls = 'good';
+        if (st.shown >= N - 1) { st.solving = false; setTimeout(() => slot.dispatchEvent(new CustomEvent('vert-solved', { bubbles: true, detail: { answer: D.res } })), 0); }
+      } else {
+        st.tries++; st.errs = new Set(wrong.map(String)); wrong.forEach((i) => { st.vals[i] = ''; });
+        st.msg = st.tries >= 2 ? `רמז: ${ltr(step.say)}` : 'כמעט! {נסי|נסה} שוב 💕'; st.msgCls = 'soft';
+      }
+    }
+    draw();
+  };
+  draw();
+}

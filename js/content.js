@@ -2,6 +2,7 @@
 import { M, F, MX, pie, fbar, numberLine, quad, rectFig, barChart, twoLines } from './visuals.js';
 import { vertSlot } from './vertical.js';
 const V = (op, a, b) => vertSlot({ op, a, b }, 'interactive');
+const DS = (a, b, s) => vertSlot({ op: 'dist', a, b, s }, 'interactive');
 
 const X = '×', D = '÷', MI = '−';
 const L = (arr) => `<div class="eqlines" dir="ltr">${arr.map((l) => `<div>${l}</div>`).join('')}</div>`;
@@ -19,10 +20,9 @@ export const LEARN = {
     demo: null,
   },
   mul_dist: {
-    intro: '{מפרקות|מפרקים} מספר לחלקים נוחים, {כופלות|כופלים} כל חלק, {ומחברות|ומחברים}.',
-    points: ['{מפרקות|מפרקים} לפי ערך הספרות: 24 = 20 + 4.', '{כופלות|כופלים} <b>כל</b> חלק באותו מספר.', 'בסוף {מחברות|מחברים} את התוצאות.'],
-    example: `<h4>דוגמה: ${M(`24 ${X} 6`)}</h4>${L([`24 ${X} 6`, `= (20 ${X} 6) + (4 ${X} 6)`, '= 120 + 24', '= 144'])}<div class="dist-pic" dir="ltr"><div class="dp a">20 ${X} 6 = 120</div><div class="dp b">4 ${X} 6 = 24</div></div>
-    <h4>דוגמה: ${M(`35 ${X} 16`)} — {מפרקות|מפרקים} את 16</h4>${L([`35 ${X} 16`, `= (35 ${X} 10) + (35 ${X} 6)`, '= 350 + 210', '= 560'])}`,
+    intro: 'כפל קשה? {מפרקות|מפרקים} אותו לכמה כפלים קלים!',
+    points: ['✂️ <b>{מפרקות|מפרקים}</b> את המספר: 24 = 20 + 4.', '✖️ <b>{כופלות|כופלים}</b> כל חלק. טריק: ב-20 × 6 {כופלות|כופלים} 2 × 6 = 12 {ומוסיפות|ומוסיפים} 0 ← 120.', '➕ <b>{מחברות|מחברים}</b> את התוצאות.'],
+    example: `<h4>${M(`24 ${X} 6`)}</h4>${DS(24, 6, 'a')}<h4>${M(`35 ${X} 16`)} — {מפרקות|מפרקים} את 16</h4>${DS(35, 16, 'b')}`,
     demo: null,
   },
   div_long: {
