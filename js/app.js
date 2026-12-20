@@ -479,10 +479,20 @@ function practiceView(ses) {
   const qbox = $('#qbox');
   const nbb = $('#nbbox');
   if (nbb) nbb.addEventListener('vert-solved', (e) => {
-    const inp = $('#qbox input.inp'); if (!inp || qs.solved || inp.value) return;
-    inp.value = String(e.detail.answer); inp.dispatchEvent(new Event('input', { bubbles: true }));
-    toast('📝 התשובה מהמחברת הועתקה למעלה — {לחצי|לחץ} "{בדקי|בדוק} תשובה"');
-    inp.scrollIntoView({ block: 'center' });
+    if (qs.solved) return;
+    const inp = $('#qbox input.inp');
+    if (inp) {
+      if (inp.value) return;
+      inp.value = String(e.detail.answer); inp.dispatchEvent(new Event('input', { bubbles: true }));
+      toast('📝 התשובה מהמחברת הועתקה למעלה — {לחצי|לחץ} "{בדקי|בדוק} תשובה"');
+      inp.scrollIntoView({ block: 'center' });
+    } else {
+      const ch = $$('#qbox .choice').find((c) => c.textContent.replace(/[^\d]/g, '') === String(e.detail.answer));
+      if (!ch) return;
+      if (!ch.classList.contains('on')) ch.click();
+      toast('📝 סימנו את התשובה מהמחברת — {לחצי|לחץ} "{בדקי|בדוק} תשובה"');
+      ch.scrollIntoView({ block: 'center' });
+    }
   });
   const draw = () => renderQuestion(q, qbox, { resp: qs.resp, locked: qs.solved, onChange: (r) => { qs.resp = r; saveSes(); }, onEnter: () => $('#check').click() });
   const saveSes = () => { if (!isReview) { S.session = ses; save(); } };
@@ -680,7 +690,7 @@ route(/^#\/achievements$/, () => {
 });
 
 // =================== לוח הכפל ===================
-let tbl = null, tr = 7, tc = 8;
+let tbl = null, tr = null, tc = null, paintTable = null;
 function buildTable() {
   tbl = document.createElement('div');
   tbl.className = 'modal-back'; tbl.id = 'tableModal';
@@ -697,10 +707,10 @@ function buildTable() {
     $$('td,th', tbl).forEach((x) => x.classList.remove('hr', 'hc', 'hx'));
     $$(`[data-r="${tr}"]`, tbl).forEach((x) => x.classList.add('hr'));
     $$(`[data-c="${tc}"]`, tbl).forEach((x) => x.classList.add('hc'));
-    const cell = $(`td[data-r="${tr}"][data-c="${tc}"]`, tbl); cell && cell.classList.add('hx');
+    const cell = tr && tc && $(`td[data-r="${tr}"][data-c="${tc}"]`, tbl); cell && cell.classList.add('hx');
     $$('.t-row[data-k="r"] button', tbl).forEach((b) => b.classList.toggle('on', +b.dataset.v === tr));
     $$('.t-row[data-k="c"] button', tbl).forEach((b) => b.classList.toggle('on', +b.dataset.v === tc));
-    $('.t-display', tbl).innerHTML = `<span class="tr">${tr}</span> × <span class="tc">${tc}</span> = <span class="tx">${tr * tc}</span>`;
+    $('.t-display', tbl).innerHTML = !tr && !tc ? '<span class="t-empty" dir="rtl">{בחרי|בחר} מספר בשורה ומספר בעמודה 👇</span>' : `<span class="tr${tr ? '' : ' q'}">${tr || '?'}</span> × <span class="tc${tc ? '' : ' q'}">${tc || '?'}</span> = <span class="tx${tr && tc ? '' : ' q'}">${tr && tc ? tr * tc : '?'}</span>`;
   };
   tbl.addEventListener('click', (e) => {
     const t = e.target.closest('td,th,button');
@@ -712,13 +722,14 @@ function buildTable() {
     else if (t.closest('.t-row')) { const k = t.closest('.t-row').dataset.k; if (k === 'r') tr = +t.dataset.v; else tc = +t.dataset.v; }
     paint();
   });
-  paint();
+  paintTable = paint;
 }
 let lastFocus = null;
-function openTable() { if (!tbl) buildTable(); lastFocus = document.activeElement; tbl.classList.add('show'); document.body.classList.add('noscroll'); $('.close', tbl).focus(); }
+function openTable(o = {}) { if (!tbl) buildTable(); tr = o.r || null; tc = o.c || null; paintTable(); if (tr) setTimeout(() => { const c = $(`th[data-r="${tr}"]`, tbl); c && c.scrollIntoView({ block: 'nearest' }); }, 50); lastFocus = document.activeElement; tbl.classList.add('show'); document.body.classList.add('noscroll'); $('.close', tbl).focus(); }
 function closeTable(restore) { if (!tbl || !tbl.classList.contains('show')) return; tbl.classList.remove('show'); document.body.classList.remove('noscroll'); if (restore && lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true }); }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTable(true); });
-$('#fab').onclick = openTable;
+$('#fab').onclick = () => openTable();
+document.addEventListener('open-table', (e) => openTable(e.detail || {}));
 
 // =================== אפקטים ===================
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.classList.add('show'), 10); setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 2200); }

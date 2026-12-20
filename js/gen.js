@@ -395,7 +395,7 @@ function fracSame(L) {
   if (L === 3 && chance(0.4)) {
     const x = r(2, n - 1), y = r(1, n - 1), z = r(1, Math.min(n - 1, x + y - 1));
     const v = x + y - z;
-    return fracQ({ sub: 'frac_same', level: L, prompt: `{פתרי|פתור}: ${M(`${F(x, n)} + ${F(y, n)} ${MI} ${F(z, n)} = ?`)}`, hints: ['המכנה שווה בכל השברים — הוא לא משתנה.', `{חשבי|חשוב} רק את המונים: ${M(`${x} + ${y} ${MI} ${z}`)}`], solution: `<p>המכנה נשאר ${n}. מחשבות את המונים משמאל לימין:</p>${lines([`${x} + ${y} ${MI} ${z} = ${x + y} ${MI} ${z} = ${v}`, `${F(x, n)} + ${F(y, n)} ${MI} ${F(z, n)} = ${F(v, n)}${v >= n ? ' = ' + fracHTML(v, n) : ''}`])}`, steps: [{ label: `מונה: ${M(`${x} + ${y} ${MI} ${z}`)} = ?`, value: v }] }, v, n);
+    return fracQ({ sub: 'frac_same', level: L, prompt: `{פתרי|פתור}: ${M(`${F(x, n)} + ${F(y, n)} ${MI} ${F(z, n)} = ?`)}`, hints: ['המכנה שווה בכל השברים — הוא לא משתנה.', `{חשבי|חשוב} רק את המונים: ${M(`${x} + ${y} ${MI} ${z}`)}`], solution: `<p>המכנה נשאר ${n}. {מחשבות|מחשבים} את המונים משמאל לימין:</p>${lines([`${x} + ${y} ${MI} ${z} = ${x + y} ${MI} ${z} = ${v}`, `${F(x, n)} + ${F(y, n)} ${MI} ${F(z, n)} = ${F(v, n)}${v >= n ? ' = ' + fracHTML(v, n) : ''}`])}`, steps: [{ label: `מונה: ${M(`${x} + ${y} ${MI} ${z}`)} = ?`, value: v }] }, v, n);
   }
   const v = op === '+' ? a + b : a - b;
   const sym = op === '+' ? '+' : MI;
