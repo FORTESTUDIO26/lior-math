@@ -462,3 +462,17 @@ html[data-theme="soccer"] .bg-deco span { border-color: rgba(255, 255, 255, .5);
 .vprev { margin-top: 10px; background: rgba(255, 255, 255, .6); border-radius: 14px; padding: 6px 10px; }
 .vprev summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
 .vprev .vsteps li { font-size: .95rem; }
+/* ===== מחברת — גרסה פשוטה ===== */
+.nc.focus { background: var(--lilac) !important; box-shadow: none; border-radius: 6px; }
+.vbub { margin: 12px 0 8px; padding: 12px 14px; border-radius: 20px; background: #fff; border: 2.5px solid var(--lilacD); text-align: center; box-shadow: var(--shadow-s); }
+.vbub.solving { border-style: dashed; }
+.vbub.good { border-color: var(--blueD); background: var(--blueL); }
+.vbub.soft { border-color: var(--pinkD); background: var(--pinkL); }
+.vq { font-size: 1.15rem; font-weight: 700; }
+.vq .m.big { font-size: 1.9rem; font-weight: 800; }
+.vsay { font-size: 1.15rem; font-weight: 600; margin-top: 4px; }
+.vbub small { display: block; opacity: .75; margin-top: 2px; }
+.vmsg2 { margin-top: 6px; font-weight: 800; font-size: 1.05rem; }
+.vbtns.main { justify-content: center; align-items: center; }
+.vbtns.main .btn.big { min-width: 9em; }
+.vert-slot .btn.link { display: block; margin: 6px auto 0; }
