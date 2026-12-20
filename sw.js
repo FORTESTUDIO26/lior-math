@@ -1,5 +1,5 @@
 // Service Worker — עבודה ללא אינטרנט אחרי טעינה ראשונה
-const VERSION = 'lior-math-v7';
+const VERSION = 'lior-math-v8';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
   './js/app.js', './js/gen.js', './js/visuals.js', './js/content.js', './js/art.js', './js/vertical.js', './js/profile.js',

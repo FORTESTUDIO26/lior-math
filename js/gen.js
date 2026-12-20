@@ -791,6 +791,84 @@ function chartComplete(L) {
   return numQ({ sub: 'chart_complete', level: L, prompt: `העמודה של "${c.cats[miss]}" חסרה. ${info.t} כמה ${c.who} ${c.inq(c.cats[miss])}?`, visual: barChart(chartArgs), hints: info.hint, solution }, val);
 }
 
+
+// =====================================================================
+// בונוס: טריקים 🪄 (לא חלק מרשימת המורה — לא נכנס למבחן ולמדליות)
+// =====================================================================
+function trickMul(L) {
+  const kind = L === 1 ? pick(['x10', 'x100', 'x4', 'x4']) : L === 2 ? pick(['x5', 'x9', 'x4', 'x5', 'x9']) : pick(['x11', 'x11', 'x9', 'x5']);
+  const sub = 'trick_mul';
+  if (kind === 'x10' || kind === 'x100') {
+    const z = kind === 'x10' ? 1 : 2, a = z === 1 ? r(12, 99) : r(3, 99), k = 10 ** z, res = a * k;
+    return numQ({ sub, level: L, prompt: `טריק ה-${k}: ${M(`${a} ${X} ${k} = ?`)}`, hints: [`כפול ${k}? {הוסיפי|הוסף} ${'0'.repeat(z)} בסוף המספר.`],
+      solution: `<p>כפול ${k} — {מוסיפות|מוסיפים} ${'0'.repeat(z)} בסוף:</p>${lines([`${a} ${X} ${k} = ${fmt(res)}`])}` }, res);
+  }
+  if (kind === 'x4') {
+    const a = L === 1 ? r(11, 45) : r(26, 99), res = a * 4;
+    return numQ({ sub, level: L, prompt: `טריק ה-4 (כפול 2, ושוב כפול 2): ${M(`${a} ${X} 4 = ?`)}`, hints: [`קודם ${M(`${a} ${X} 2`)}.`, 'ואת התוצאה — שוב כפול 2.'],
+      steps: [{ label: `${M(`${a} ${X} 2`)} = ?`, value: a * 2 }, { label: `${M(`${a * 2} ${X} 2`)} = ?`, value: res }],
+      solution: `<p>כפול 4 = כפול 2, ושוב כפול 2:</p>${lines([`${a} ${X} 2 = ${a * 2}`, `${a * 2} ${X} 2 = ${res}`])}` }, res);
+  }
+  if (kind === 'x5') {
+    const a = L === 2 ? r(6, 49) * 2 : r(51, 199) * 2, res = a * 5;
+    return numQ({ sub, level: L, prompt: `טריק ה-5 (כפול 10, ואז חצי): ${M(`${a} ${X} 5 = ?`)}`, hints: [`${M(`${a} ${X} 10`)} = ?`, 'ואת התוצאה {חלקי|חלק} ב-2.'],
+      steps: [{ label: `${M(`${a} ${X} 10`)} = ?`, value: a * 10 }, { label: `${M(`${fmt(a * 10)} ${D} 2`)} = ?`, value: res }],
+      solution: `<p>5 זה חצי מ-10. לכן {כופלות|כופלים} ב-10 {ומחלקות|ומחלקים} ב-2:</p>${lines([`${a} ${X} 10 = ${fmt(a * 10)}`, `${fmt(a * 10)} ${D} 2 = ${fmt(res)}`])}` }, res);
+  }
+  if (kind === 'x9') {
+    const a = L === 2 ? r(12, 49) : r(51, 99), res = a * 9;
+    return numQ({ sub, level: L, prompt: `טריק ה-9 (כפול 10, פחות פעם אחת): ${M(`${a} ${X} 9 = ?`)}`, hints: [`${M(`${a} ${X} 10`)} = ?`, `ומהתוצאה {הורידי|הורד} ${a} אחד.`],
+      steps: [{ label: `${M(`${a} ${X} 10`)} = ?`, value: a * 10 }, { label: `${M(`${a * 10} ${MI} ${a}`)} = ?`, value: res }],
+      solution: `<p>9 פעמים = 10 פעמים, פחות פעם אחת:</p>${lines([`${a} ${X} 10 = ${a * 10}`, `${a * 10} ${MI} ${a} = ${res}`])}` }, res);
+  }
+  // x11 — מספר דו-ספרתי שסכום ספרותיו עד 9
+  let t, u; do { t = r(1, 8); u = r(0, 9); } while (t + u > 9);
+  const a = t * 10 + u, res = a * 11;
+  return numQ({ sub, level: L, prompt: `טריק ה-11: ${M(`${a} ${X} 11 = ?`)}`, hints: [`{הפרידי|הפרד} את הספרות: ${t} _ ${u}.`, `באמצע {שימי|שים} את הסכום: ${M(`${t} + ${u} = ${t + u}`)}.`],
+    steps: [{ label: `${M(`${t} + ${u}`)} = ?`, value: t + u }, { label: `${M(`${t} | ${t + u} | ${u}`)} — איזה מספר יצא?`, value: res }],
+    solution: `<p>{מפרידות|מפרידים} את ${t} ו-${u}, ובאמצע {כותבות|כותבים} את הסכום שלהן (${t + u}):</p>${lines([`${a} ${X} 11 = ${t}|${t + u}|${u} = ${res}`])}<p>בדיקה: ${M(`${a} ${X} 10 + ${a} = ${a * 10} + ${a} = ${res}`)} ✔</p>` }, res);
+}
+function trickCheck(L) {
+  const sub = 'trick_check';
+  const kind = L === 1 ? pick(['verify', 'rem10', 'rem10']) : L === 2 ? pick(['verify', 'div2', 'div5', 'rem10']) : pick(['verifyR', 'verify', 'div2', 'div5']);
+  const YES = 'כן ✔', NO = 'לא ✘';
+  if (kind === 'verify' || kind === 'verifyR') {
+    const d = r(2, 9), q = L === 1 ? r(11, 30) : r(21, 199), rem = kind === 'verifyR' ? r(1, d - 1) : 0, N = q * d + rem;
+    const ok = chance(0.5), shown = ok ? q : pick([q + 1, q - 1, q + 10, q - 10].filter((x) => x > 0));
+    const st = rem ? ` ושארית ${rem}` : '';
+    const back = shown * d + rem;
+    return mcQ({ sub, level: L, prompt: `{בדקי|בדוק} בעזרת כפל: האם ${M(`${fmt(N)} ${D} ${d} = ${shown}`)}${st} נכון?`,
+      hints: [`{כפלי|כפול} ${M(`${shown} ${X} ${d}`)}${rem ? ` {והוסיפי|והוסף} את השארית ${rem}` : ''}.`, `יצא ${fmt(N)}? אז החילוק נכון.`],
+      steps: [{ label: `${M(`${shown} ${X} ${d}${rem ? ` + ${rem}` : ''}`)} = ?`, value: back }],
+      solution: `<p>{בודקות|בודקים} בכפל: התוצאה כפול המחלק${rem ? ' ועוד השארית' : ''} — צריך לצאת המספר שחילקנו.</p>${lines([`${shown} ${X} ${d}${rem ? ` + ${rem}` : ''} = ${fmt(back)}`])}<p>${back === N ? `יצא ${fmt(N)} — החילוק נכון ✔` : `יצא ${fmt(back)} ולא ${fmt(N)} — יש טעות. התשובה הנכונה: ${M(`${fmt(N)} ${D} ${d} = ${q}`)}${st}.`}</p>`, fmtChoice: (c) => c }, ok ? YES : NO, [ok ? NO : YES]);
+  }
+  if (kind === 'rem10') {
+    const N = L === 1 ? r(21, 999) : r(1001, 99999); if (N % 10 === 0) return trickCheck(L);
+    return numQ({ sub, level: L, prompt: `מה השארית ב-${M(`${fmt(N)} ${D} 10`)}?`, hints: ['בחילוק ב-10 השארית היא תמיד ספרת האחדות!'],
+      solution: `<p>בחילוק ב-10 — השארית היא ספרת האחדות: ${N % 10}.</p>${lines([`${fmt(N)} = ${fmt(Math.floor(N / 10))} ${X} 10 + ${N % 10}`])}` }, N % 10);
+  }
+  const d = kind === 'div2' ? 2 : 5, N = L === 2 ? r(21, 999) : r(1001, 9999), yes = N % d === 0;
+  const rule = d === 2 ? 'מספר מתחלק ב-2 בלי שארית אם ספרת האחדות זוגית: 0, 2, 4, 6 או 8.' : 'מספר מתחלק ב-5 בלי שארית אם ספרת האחדות היא 0 או 5.';
+  return mcQ({ sub, level: L, prompt: `האם ${M(fmt(N))} מתחלק ב-${d} בלי שארית?`, hints: [`{הסתכלי|הסתכל} רק על ספרת האחדות: ${N % 10}.`, rule],
+    solution: `<p>${rule}</p><p>ספרת האחדות היא ${N % 10}, לכן ${yes ? '<b>כן</b>, מתחלק בלי שארית' : `<b>לא</b> — תישאר שארית ${N % d}`}.</p>`, fmtChoice: (c) => c }, yes ? YES : NO, [yes ? NO : YES]);
+}
+function trickRound(L) {
+  const sub = 'trick_round', add = chance(0.55);
+  let R, k;
+  if (L === 1) { R = pick([20, 30, 40, 50, 60]); k = 1; }
+  else if (L === 2) { R = pick([100, 200, 300, 400, 500]); k = pick([1, 2]); }
+  else { R = pick([1000, 2000, 3000]); k = pick([1, 2, 3]); }
+  const b = R - k;
+  const a = add ? (L === 1 ? r(21, 79) : L === 2 ? r(115, 589) : r(1150, 5899)) : (L === 1 ? r(R + 5, 99) : L === 2 ? r(R + 20, 900) : R * pick([2, 3, 4]) + (chance(0.5) ? 0 : r(10, 900)));
+  if (!add && a <= b) return trickRound(L);
+  const res = add ? a + b : a - b, mid = add ? a + R : a - R;
+  const prompt = `{עגלי|עגל} {ותקני|ותקן}: ${M(`${fmt(a)} ${add ? '+' : MI} ${fmt(b)} = ?`)}`;
+  const hint1 = `${fmt(b)} קרוב ל-${fmt(R)}. {חשבי|חשוב} ${M(`${fmt(a)} ${add ? '+' : MI} ${fmt(R)}`)}.`;
+  const hint2 = add ? `{הוספת|הוספת} ${k} יותר מדי — {הורידי|הורד} ${k}.` : `{הורדת|הורדת} ${k} יותר מדי — {הוסיפי|הוסף} ${k} בחזרה.`;
+  return numQ({ sub, level: L, prompt, hints: [hint1, hint2],
+    steps: [{ label: `${M(`${fmt(a)} ${add ? '+' : MI} ${fmt(R)}`)} = ?`, value: mid }, { label: `${M(`${fmt(mid)} ${add ? MI : '+'} ${k}`)} = ?`, value: res }],
+    solution: `<p>${fmt(b)} = ${fmt(R)} ${MI} ${k}. {מחשבות|מחשבים} עם המספר העגול, ואז {מתקנות|מתקנים}:</p>${lines([`${fmt(a)} ${add ? '+' : MI} ${fmt(R)} = ${fmt(mid)}`, `${fmt(mid)} ${add ? MI : '+'} ${k} = ${fmt(res)}`])}` }, res);
+}
 // =====================================================================
 // רישום נושאים
 // =====================================================================
@@ -822,8 +900,13 @@ export const SUBS = {
   geo_area_perim: { title: 'שטח והיקף', gen: geoAreaPerim },
   chart_read: { title: 'קריאת דיאגרמה', gen: chartRead },
   chart_complete: { title: 'השלמת נתונים חסרים', gen: chartComplete },
+  trick_mul: { title: 'טריקים בכפל', gen: trickMul },
+  trick_check: { title: 'בדיקה וסימני חלוקה', gen: trickCheck },
+  trick_round: { title: 'עיגול ותיקון', gen: trickRound },
 };
-for (const t of TOPICS) for (const s of t.subs) SUBS[s].topic = t.id;
+// בונוס — לא נכנס למבחן, להתקדמות הכללית ולמדליות
+export const BONUS = { id: 'tricks', title: 'טריקים', emoji: '🪄', cls: 'lilac', subs: ['trick_mul', 'trick_check', 'trick_round'], bonus: true };
+for (const t of [...TOPICS, BONUS]) for (const s of t.subs) SUBS[s].topic = t.id;
 
 export function generate(sub, level) {
   for (let i = 0; i < 30; i++) {
