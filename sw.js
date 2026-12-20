@@ -1,8 +1,8 @@
 // Service Worker — עבודה ללא אינטרנט אחרי טעינה ראשונה
-const VERSION = 'lior-math-v2';
+const VERSION = 'lior-math-v3';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/style.css',
-  './js/app.js', './js/gen.js', './js/visuals.js', './js/content.js', './js/art.js', './js/vertical.js',
+  './js/app.js', './js/gen.js', './js/visuals.js', './js/content.js', './js/art.js', './js/vertical.js', './js/profile.js',
   './fonts/heebo-hebrew.woff2', './fonts/heebo-latin.woff2', './fonts/heebo-math.woff2',
   './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png',
 ];

@@ -33,24 +33,24 @@ function buildMul(a, b) {
     let carry = 0;
     A.forEach((d, i) => {
       const p = d * m + carry, place = i + shift, last = i === A.length - 1;
-      const s = sh.step({ cols: [col(place)], ask: `${label}עמודת ${placeName(place)}: כמה זה ${d} ${X} ${m}${carry ? ` ועוד ${carry} שהעברנו` : ''}?${!last ? ' כתבי את האחדות, ואת ההעברה (אם יש) — קטן מעל הספרה הבאה.' : ''}`, text: '' });
+      const s = sh.step({ cols: [col(place)], ask: `${label}עמודת ${placeName(place)}: כמה זה ${d} ${X} ${m}${carry ? ` ועוד ${carry} שהעברנו` : ''}?${!last ? ' {כתבי|כתוב} את האחדות, ואת ההעברה (אם יש) — קטן מעל הספרה הבאה.' : ''}`, text: '' });
       let txt = `${d} ${X} ${m} = ${d * m}${carry ? `, ועוד ${carry} שהעברנו = ${p}` : ''}.`;
       if (!last) {
         sh.put(row, col(place), p % 10, s);
         const nc = Math.floor(p / 10);
-        if (nc) { sh.put(carryRow, col(i + 1), nc, s, { cls: 'carry' }); txt += ` כותבות ${p % 10} ומעבירות ${nc} — כותבות אותו קטן מעל הספרה ${A[i + 1]}.`; }
-        else txt += ` כותבות ${p}.`;
+        if (nc) { sh.put(carryRow, col(i + 1), nc, s, { cls: 'carry' }); txt += ` {כותבות|כותבים} ${p % 10} {ומעבירות|ומעבירים} ${nc} — {כותבות|כותבים} אותו קטן מעל הספרה ${A[i + 1]}.`; }
+        else txt += ` {כותבות|כותבים} ${p}.`;
         carry = nc;
       } else {
         digitsR(p).forEach((x, k) => sh.put(row, col(place + k), x, s));
-        txt += ` זו הספרה האחרונה — כותבות ${p}.`;
+        txt += ` זו הספרה האחרונה — {כותבות|כותבים} ${p}.`;
       }
       sh.steps[s].text = label + txt;
     });
   };
   pass(B[0], two ? R.p1 : R.res, R.c1, 0, two ? `כפל בספרת האחדות (${B[0]}) — ` : '');
   if (!two) { sh.steps[sh.steps.length - 1].text += ` התוצאה: ${res}.`; return { sheet: sh, answer: res }; }
-  const z = sh.step({ cols: [col(0)], ask: `עכשיו כופלות בספרת העשרות (${B[1]}). מה כותבות במקום האחדות בשורה השנייה?`, text: `עכשיו כופלות בספרת העשרות (${B[1]}), שהיא בעצם ${B[1] * 10}. לכן כותבות 0 במקום האחדות בשורה השנייה.` });
+  const z = sh.step({ cols: [col(0)], ask: `עכשיו {כופלות|כופלים} בספרת העשרות (${B[1]}). מה {כותבות|כותבים} במקום האחדות בשורה השנייה?`, text: `עכשיו {כופלות|כופלים} בספרת העשרות (${B[1]}), שהיא בעצם ${B[1] * 10}. לכן {כותבות|כותבים} 0 במקום האחדות בשורה השנייה.` });
   sh.put(R.p2, col(0), 0, z, { cls: 'zero' });
   pass(B[1], R.p2, R.c2, 1, `כפל בספרת העשרות (${B[1]}) — `);
   // חיבור תוצאות הביניים
@@ -59,10 +59,10 @@ function buildMul(a, b) {
   for (let p = 0; p < L; p++) {
     const x = P1[p], y = P2[p], sum = (x || 0) + (y || 0) + carry, last = p === L - 1;
     const parts = [x, y].filter((v) => v !== undefined);
-    const s = sh.step({ cols: [col(p)], ask: `מחברות את שתי השורות — עמודת ${placeName(p)}: כמה זה ${parts.join(' + ')}${carry ? ` ועוד ${carry} שהעברנו` : ''}?`, text: '' });
+    const s = sh.step({ cols: [col(p)], ask: `{מחברות|מחברים} את שתי השורות — עמודת ${placeName(p)}: כמה זה ${parts.join(' + ')}${carry ? ` ועוד ${carry} שהעברנו` : ''}?`, text: '' });
     if (p === 0) { sh.put(R.p2, col(String(p2).length), '+', s, { cls: 'op', input: false }); sh.ul(R.p2, 0, W - 1, s); }
     let txt = `חיבור, עמודת ${placeName(p)}: ${parts.join(' + ')}${carry ? ` + ${carry}` : ''} = ${sum}.`;
-    if (!last) { sh.put(R.res, col(p), sum % 10, s); const nc = Math.floor(sum / 10); if (nc) { sh.put(R.ac, col(p + 1), nc, s, { cls: 'carry' }); txt += ` כותבות ${sum % 10} ומעבירות ${nc}.`; } carry = nc; }
+    if (!last) { sh.put(R.res, col(p), sum % 10, s); const nc = Math.floor(sum / 10); if (nc) { sh.put(R.ac, col(p + 1), nc, s, { cls: 'carry' }); txt += ` {כותבות|כותבים} ${sum % 10} {ומעבירות|ומעבירים} ${nc}.`; } carry = nc; }
     else { digitsR(sum).forEach((v, k) => sh.put(R.res, col(p + k), v, s)); txt += ` התוצאה הסופית: ${res}.`; }
     sh.steps[s].text = txt;
   }
@@ -82,10 +82,10 @@ function buildAdd(a, b) {
   const L = Math.max(A.length, B.length); let carry = 0;
   for (let p = 0; p < L; p++) {
     const parts = [A[p], B[p]].filter((v) => v !== undefined), sum = parts.reduce((x, y) => x + y, 0) + carry, last = p === L - 1;
-    const s = sh.step({ cols: [col(p)], ask: `עמודת ${placeName(p)}: כמה זה ${parts.join(' + ')}${carry ? ` ועוד ${carry} שהעברנו` : ''}?${last ? '' : ' כתבי את האחדות, ואת ההעברה קטן מעל העמודה הבאה.'}`, text: '' });
+    const s = sh.step({ cols: [col(p)], ask: `עמודת ${placeName(p)}: כמה זה ${parts.join(' + ')}${carry ? ` ועוד ${carry} שהעברנו` : ''}?${last ? '' : ' {כתבי|כתוב} את האחדות, ואת ההעברה קטן מעל העמודה הבאה.'}`, text: '' });
     let txt = `עמודת ${placeName(p)}: ${parts.join(' + ')}${carry ? ` + ${carry} (שהעברנו)` : ''} = ${sum}.`;
-    if (!last) { sh.put(3, col(p), sum % 10, s); const nc = Math.floor(sum / 10); if (nc) { sh.put(0, col(p + 1), nc, s, { cls: 'carry' }); txt += ` כותבות ${sum % 10} ומעבירות ${nc} לעמודת ${placeName(p + 1)}.`; } else txt += ` כותבות ${sum}.`; carry = nc; }
-    else { digitsR(sum).forEach((v, k) => sh.put(3, col(p + k), v, s)); txt += ` כותבות ${sum}. התוצאה: ${res}.`; }
+    if (!last) { sh.put(3, col(p), sum % 10, s); const nc = Math.floor(sum / 10); if (nc) { sh.put(0, col(p + 1), nc, s, { cls: 'carry' }); txt += ` {כותבות|כותבים} ${sum % 10} {ומעבירות|ומעבירים} ${nc} לעמודת ${placeName(p + 1)}.`; } else txt += ` {כותבות|כותבים} ${sum}.`; carry = nc; }
+    else { digitsR(sum).forEach((v, k) => sh.put(3, col(p + k), v, s)); txt += ` {כותבות|כותבים} ${sum}. התוצאה: ${res}.`; }
     sh.steps[s].text = txt;
   }
   return { sheet: sh, answer: res };
@@ -107,20 +107,20 @@ function buildSub(a, b) {
     const bot = B[p];
     if (bot !== undefined && cur[p] < bot) {
       let j = p + 1; while (cur[j] === 0) j++;
-      const s = sh.step({ cols: [col(p), col(j)], ask: `אי אפשר לחסר ${bot} מ-${cur[p]} — צריך לפרוט! כתבי למעלה את הספרות החדשות.`, text: '' });
+      const s = sh.step({ cols: [col(p), col(j)], ask: `אי אפשר לחסר ${bot} מ-${cur[p]} — צריך לפרוט! {כתבי|כתוב} למעלה את הספרות החדשות.`, text: '' });
       const oldJ = cur[j], oldP = cur[p];
       cur[j]--; mark(j, s);
       for (let m = j - 1; m > p; m--) { cur[m] = 9; mark(m, s); }
       cur[p] += 10; mark(p, s);
       sh.steps[s].text = j === p + 1
-        ? `אי אפשר לחסר ${bot} מ-${oldP}, לכן פורטות: לוקחות 1 מעמודת ${placeName(j)} — ${oldJ} הופך ל-${cur[j]} (מוחקות וכותבות למעלה), ובעמודת ${placeName(p)} יש עכשיו ${cur[p]}.`
-        : `אי אפשר לחסר ${bot} מ-${oldP}, ובעמודות שמשמאל יש 0 — לכן פורטות מעמודת ${placeName(j)}: ${oldJ} הופך ל-${cur[j]}, כל 0 בדרך הופך ל-9, ובעמודת ${placeName(p)} יש עכשיו ${cur[p]}.`;
+        ? `אי אפשר לחסר ${bot} מ-${oldP}, לכן {פורטות|פורטים}: {לוקחות|לוקחים} 1 מעמודת ${placeName(j)} — ${oldJ} הופך ל-${cur[j]} ({מוחקות|מוחקים} {וכותבות|וכותבים} למעלה), ובעמודת ${placeName(p)} יש עכשיו ${cur[p]}.`
+        : `אי אפשר לחסר ${bot} מ-${oldP}, ובעמודות שמשמאל יש 0 — לכן {פורטות|פורטים} מעמודת ${placeName(j)}: ${oldJ} הופך ל-${cur[j]}, כל 0 בדרך הופך ל-9, ובעמודת ${placeName(p)} יש עכשיו ${cur[p]}.`;
     }
     const top = cur[p], r = top - (bot || 0);
     const leadingZero = p >= resLen;
-    const s = sh.step({ cols: [col(p)], ask: bot === undefined ? `עמודת ${placeName(p)}: אין מה לחסר. מה כותבות?` : `עמודת ${placeName(p)}: כמה זה ${top} ${MI} ${bot}?`, text: '' });
+    const s = sh.step({ cols: [col(p)], ask: bot === undefined ? `עמודת ${placeName(p)}: אין מה לחסר. מה {כותבות|כותבים}?` : `עמודת ${placeName(p)}: כמה זה ${top} ${MI} ${bot}?`, text: '' });
     if (leadingZero) sh.steps[s].text = `עמודת ${placeName(p)}: ${top} ${MI} ${bot || 0} = 0 — זו הספרה הראשונה משמאל, ולא כותבים 0 בהתחלה של מספר.`;
-    else { sh.put(3, col(p), r, s); sh.steps[s].text = bot === undefined ? `עמודת ${placeName(p)}: אין מה לחסר — מורידות את ${top}.` : `עמודת ${placeName(p)}: ${top} ${MI} ${bot} = ${r}.`; }
+    else { sh.put(3, col(p), r, s); sh.steps[s].text = bot === undefined ? `עמודת ${placeName(p)}: אין מה לחסר — {מורידות|מורידים} את ${top}.` : `עמודת ${placeName(p)}: ${top} ${MI} ${bot} = ${r}.`; }
     if (p === A.length - 1) sh.steps[s].text += ` התוצאה: ${res}.`;
   }
   return { sheet: sh, answer: res };
@@ -151,9 +151,9 @@ function buildLongDiv(N, d) {
     const end = C0 + st.col, len = String(st.cur).length, start = end - len + 1, range = [];
     for (let c = start; c <= end; c++) range.push(c);
     const rowP = 2 + 2 * k, rowR = 3 + 2 * k, last = k === steps.length - 1;
-    let s = sh.step({ cols: range, ask: `כמה פעמים ${d} נכנס ב-${st.cur}? כתבי את הספרה למעלה, מעל ${ND[st.col]}.`, text: `${d} נכנס ב-${st.cur} ${st.qd} פעמים — כותבות ${st.qd} למעלה, בדיוק מעל הספרה ${ND[st.col]}.${k === 0 && st.col > 0 ? ` (${d} לא נכנס ב-${ND[0]} לבד, לכן מתחילות מ-${st.cur}.)` : ''}` });
+    let s = sh.step({ cols: range, ask: `כמה פעמים ${d} נכנס ב-${st.cur}? {כתבי|כתוב} את הספרה למעלה, מעל ${ND[st.col]}.`, text: `${d} נכנס ב-${st.cur} ${st.qd} פעמים — {כותבות|כותבים} ${st.qd} למעלה, בדיוק מעל הספרה ${ND[st.col]}.${k === 0 && st.col > 0 ? ` (${d} לא נכנס ב-${ND[0]} לבד, לכן {מתחילות|מתחילים} מ-${st.cur}.)` : ''}` });
     sh.put(0, end, st.qd, s, { cls: 'quot' });
-    s = sh.step({ cols: range, ask: `כמה זה ${st.qd} ${X} ${d}? כתבי מתחת ל-${st.cur}.`, text: `כפל: ${st.qd} ${X} ${d} = ${st.prod}. כותבות מתחת ל-${st.cur}, ומסמנות חיסור.` });
+    s = sh.step({ cols: range, ask: `כמה זה ${st.qd} ${X} ${d}? {כתבי|כתוב} מתחת ל-${st.cur}.`, text: `כפל: ${st.qd} ${X} ${d} = ${st.prod}. {כותבות|כותבים} מתחת ל-${st.cur}, {ומסמנות|ומסמנים} חיסור.` });
     String(st.prod).split('').reverse().forEach((x, j) => sh.put(rowP, end - j, x, s));
     sh.put(rowP, start - 1, MI, s, { cls: 'op', input: false });
     sh.ul(rowP, start, end, s);
@@ -161,7 +161,7 @@ function buildLongDiv(N, d) {
     if (st.rem > 0 || last) String(st.rem).split('').reverse().forEach((x, j) => sh.put(rowR, end - j, x, s, { cls: last ? 'remfinal' : '' }));
     if (!last) {
       const nx = st.col + 1, nextCur = st.rem * 10 + Number(ND[nx]);
-      s = sh.step({ cols: [C0 + nx], ask: `מורידות את הספרה הבאה (בעקבות החץ). איזו ספרה כותבות?`, text: `מורידות את הספרה ${ND[nx]} למטה (בעקבות החץ) — עכשיו יש לנו ${nextCur}.` });
+      s = sh.step({ cols: [C0 + nx], ask: `{מורידות|מורידים} את הספרה הבאה (בעקבות החץ). איזו ספרה {כותבות|כותבים}?`, text: `{מורידות|מורידים} את הספרה ${ND[nx]} למטה (בעקבות החץ) — עכשיו יש לנו ${nextCur}.` });
       sh.arrows.push({ c: C0 + nx, r0: 1, r1: rowR, s });
       sh.put(rowR, C0 + nx, ND[nx], s, { cls: 'brought' });
     }
@@ -178,10 +178,10 @@ function buildShortDiv(N, d) {
   steps.forEach((st, k) => {
     const last = k === steps.length - 1, end = C0 + st.col, len = String(st.cur).length;
     const range = []; for (let c = end - len + 1; c <= end; c++) range.push(c);
-    const s = sh.step({ cols: range, ask: `${st.cur} ${'÷'} ${d}: כמה פעמים ${d} נכנס ב-${st.cur}?${last ? '' : ' ואם נשאר משהו — כתבי אותו קטן ליד הספרה הבאה.'}`, text: '' });
+    const s = sh.step({ cols: range, ask: `${st.cur} ${'÷'} ${d}: כמה פעמים ${d} נכנס ב-${st.cur}?${last ? '' : ' ואם נשאר משהו — {כתבי|כתוב} אותו קטן ליד הספרה הבאה.'}`, text: '' });
     sh.put(0, end, st.qd, s, { cls: 'quot' });
-    let txt = `${d} נכנס ב-${st.cur} ${st.qd} פעמים (${st.qd} ${X} ${d} = ${st.prod}). כותבות ${st.qd} למעלה.`;
-    if (!last) { if (st.rem > 0) { sh.put(1, end + 1, st.rem, s, { small: true }); txt += ` נשאר ${st.rem} — כותבות ${st.rem} קטן ליד ${ND[st.col + 1]}, וביחד זה ${st.rem}${ND[st.col + 1]}.`; } else txt += ' לא נשאר כלום.'; }
+    let txt = `${d} נכנס ב-${st.cur} ${st.qd} פעמים (${st.qd} ${X} ${d} = ${st.prod}). {כותבות|כותבים} ${st.qd} למעלה.`;
+    if (!last) { if (st.rem > 0) { sh.put(1, end + 1, st.rem, s, { small: true }); txt += ` נשאר ${st.rem} — {כותבות|כותבים} ${st.rem} קטן ליד ${ND[st.col + 1]}, וביחד זה ${st.rem}${ND[st.col + 1]}.`; } else txt += ' לא נשאר כלום.'; }
     else txt += st.rem ? ` נשאר ${st.rem} — זו השארית. התוצאה: ${q} ושארית ${st.rem}.` : ` לא נשאר כלום. התוצאה: ${q}.`;
     sh.steps[s].text = txt;
   });
@@ -269,14 +269,14 @@ export function mountVert(slot, hooks = {}) {
       for (let k = 0; k <= Math.min(st.shown, N - 1); k++) items.push(`<li class="${k === st.shown && solveK === null ? 'cur' : ''}">${ltr(sh.steps[k].text)}</li>`);
       if (solveK !== null) items.push(`<li class="cur ask">✏️ ${ltr(sh.steps[solveK].ask)}${sh.steps[solveK].inputs.length ? '' : ''}</li>`);
       if (items.length) h += `<ol class="vsteps" start="1">${items.join('')}</ol>`;
-      else if (mode !== 'full') h += `<p class="vhint">התרגיל כתוב במאונך במחברת. לחצי על אחד הכפתורים כדי להתחיל 👇</p>`;
+      else if (mode !== 'full') h += `<p class="vhint">התרגיל כתוב במאונך במחברת. {לחצי|לחץ} על אחד הכפתורים כדי להתחיל 👇</p>`;
       if (st.msg) h += `<div class="vmsg ${st.msgCls || ''}">${st.msg}</div>`;
       if (mode !== 'full') {
         const done = st.shown >= N - 1;
-        h += `<div class="vbtns">${solveK !== null ? `<button class="btn primary sm" data-a="check">✔ בדקי את השלב</button>` : ''}
-          <button class="btn soft sm" data-a="next" ${done ? 'disabled' : ''}>💡 הראי לי את השלב הבא</button>
+        h += `<div class="vbtns">${solveK !== null ? `<button class="btn primary sm" data-a="check">✔ {בדקי|בדוק} את השלב</button>` : ''}
+          <button class="btn soft sm" data-a="next" ${done ? 'disabled' : ''}>💡 {הראי|הראה} לי את השלב הבא</button>
           ${st.solving ? `<button class="btn ghost sm" data-a="stopsolve">רק להסתכל</button>` : `<button class="btn soft sm" data-a="solve" ${done ? 'disabled' : ''}>✏️ אני רוצה לפתור בעצמי</button>`}
-          <button class="btn soft sm" data-a="full" ${done ? 'disabled' : ''}>👀 הראי לי פתרון מלא</button>
+          <button class="btn soft sm" data-a="full" ${done ? 'disabled' : ''}>👀 {הראי|הראה} לי פתרון מלא</button>
           ${st.shown >= 0 ? `<button class="btn ghost sm" data-a="reset">↺ מההתחלה</button>` : ''}</div>`;
       }
     } else h += `<p class="vhint">✏️ דף טיוטה: אפשר לכתוב ספרות במשבצות כדי לפתור במאונך (זה לא נבדק — רק את התשובה הסופית בודקים).</p>`;
@@ -295,14 +295,14 @@ export function mountVert(slot, hooks = {}) {
     if (a === 'next') { st.shown = Math.min(N - 1, st.shown + 1); st.vals = {}; st.focus = true; }
     if (a === 'full') { st.shown = N - 1; st.solving = false; }
     if (a === 'reset') { st.shown = -1; st.vals = {}; }
-    if (a === 'solve') { st.solving = true; st.focus = true; st.msg = 'כתבי בכל משבצת ספרה אחת, ולחצי "בדקי את השלב". 💕'; st.msgCls = 'info'; }
+    if (a === 'solve') { st.solving = true; st.focus = true; st.msg = '{כתבי|כתוב} בכל משבצת ספרה אחת, {ולחצי|ולחץ} "{בדקי|בדוק} את השלב". 💕'; st.msgCls = 'info'; }
     if (a === 'stopsolve') st.solving = false;
     if (a === 'check') {
       const k = st.shown + 1, step = sh.steps[k];
       const wrong = step.inputs.map((x, i) => ((st.vals[i] ?? '').replace(/^0+(?=\d)/, '') === x.v ? null : i)).filter((x) => x !== null);
       if (!step.inputs.length || !wrong.length) {
         st.shown = k; st.vals = {}; st.focus = true;
-        st.msg = st.shown >= N - 1 ? 'כל הכבוד! פתרת את כל התרגיל במאונך בעצמך! 🏅' : pick(['נכון! ⭐', 'מעולה! ממשיכות 🎀', 'בדיוק! ✨', 'יפה מאוד! 💜']); st.msgCls = 'good';
+        st.msg = st.shown >= N - 1 ? 'כל הכבוד! פתרת את כל התרגיל במאונך בעצמך! 🏅' : pick(['נכון! ⭐', 'מעולה! {ממשיכות|ממשיכים} {E}', 'בדיוק! ✨', 'יפה מאוד! 💜']); st.msgCls = 'good';
         if (st.shown >= N - 1) st.solving = false;
         hooks.onGood?.(slot);
       } else {
@@ -310,7 +310,7 @@ export function mountVert(slot, hooks = {}) {
         const x = step.inputs[wrong[0]], pl = placeName(sh.place(x.c) ?? 0);
         const row = sh.rowCls[x.r] || '';
         st.errs = new Set(wrong.map(String));
-        st.msg = empty ? 'עוד לא מילאת את כל המשבצות המסומנות 🙂' : `כמעט! 💕 בדקי שוב את עמודת ${pl}${x.small ? ' — את השארית הקטנה' : row.includes('small') ? ' — את המספר הקטן שמעל העמודה' : ''}.`;
+        st.msg = empty ? 'עוד לא מילאת את כל המשבצות המסומנות 🙂' : `כמעט! 💕 {בדקי|בדוק} שוב את עמודת ${pl}${x.small ? ' — את השארית הקטנה' : row.includes('small') ? ' — את המספר הקטן שמעל העמודה' : ''}.`;
         st.msgCls = 'soft';
       }
     }
