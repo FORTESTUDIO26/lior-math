@@ -303,7 +303,7 @@ details.wrong summary { cursor: pointer; font-size: 1.05rem; }
 .close { width: 46px; padding: 0; }
 .t-display { text-align: center; font-size: 2.3rem; font-weight: 800; margin: 4px 0 8px; direction: ltr; }
 .t-display span { padding: 0 .25em; border-radius: 12px; }
-.t-display .tr { background: var(--blue); } .t-display .tc { background: var(--pink); } .t-display .tx { background: var(--lilacM); }
+.t-display .tr { background: var(--blue); } .t-display .q { background: #fff; border: 2px dashed var(--lilacD); } .t-display .t-empty { font-size: 1.05rem; font-weight: 700; background: none; } .t-display .tc { background: var(--pink); } .t-display .tx { background: var(--lilacM); }
 .t-pickers { display: grid; gap: 6px; margin-bottom: 10px; }
 .t-row { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; direction: ltr; }
 .t-row button { font: inherit; font-weight: 800; color: #000; min-height: 40px; border-radius: 12px; border: 2px solid var(--lilac); background: #fff; cursor: pointer; padding: 0; }
@@ -391,7 +391,7 @@ details.wrong summary { cursor: pointer; font-size: 1.05rem; }
 .vhint { margin: 8px 0; font-size: .95rem; }
 .vmsg { margin: 8px 0; padding: 8px 12px; border-radius: 12px; font-weight: 700; }
 .vmsg.good { background: var(--blue); } .vmsg.soft { background: var(--pink); } .vmsg.info { background: var(--lilac); }
-.vbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.vbtns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
 .nb-box { margin-top: 12px; }
 .nb-box > h4 { margin-bottom: 4px; }
 .nc.op.ul, .nc.ul { border-bottom: 3px solid #000; }
@@ -476,3 +476,8 @@ html[data-theme="soccer"] .bg-deco span { border-color: rgba(255, 255, 255, .5);
 .vbtns.main { justify-content: center; align-items: center; }
 .vbtns.main .btn.big { min-width: 9em; }
 .vert-slot .btn.link { display: block; margin: 6px auto 0; }
+
+.vcycle { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 3px; margin: 8px 0 0; font-size: clamp(.64rem, 3.1vw, .85rem); font-weight: 700; }
+.vcycle span { padding: 3px 5px; white-space: nowrap; border-radius: 999px; background: #fff; border: 1.5px solid var(--lilac); color: #000; opacity: .65; }
+.vcycle span.on { background: var(--lilacM); border-color: var(--lilacD); opacity: 1; font-weight: 800; }
+.vcycle i { font-style: normal; opacity: .5; font-size: .8em; }

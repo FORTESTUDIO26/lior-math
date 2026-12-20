@@ -173,21 +173,36 @@ function buildLongDiv(N, d) {
   String(d).split('').forEach((x, i) => sh.put(1, i, x, -1, { cls: 'divisor' }));
   sh.put(1, dl, ')', -1, { cls: 'bracket' });
   ND.forEach((x, i) => { sh.put(1, C0 + i, x, -1); sh.cell(1, C0 + i).roof = -1; });
+  sh.cycle = true;
+  const first = steps[0];
+  sh.step({ title: 'מתחילים משמאל', eq: `${N} ÷ ${d}`, focus: [[1, C0]], cols: [C0],
+    say: first.col > 0 ? `בחילוק {מתחילות|מתחילים} <b>משמאל</b>. ${d} לא נכנס ב-${ND[0]}, אז {לוקחות|לוקחים} ${first.cur}.` : 'בחילוק {מתחילות|מתחילים} <b>משמאל</b>, מהספרה הראשונה.',
+    q: 'בחילוק {מתחילות|מתחילים} משמאל!', text: '' });
   steps.forEach((st, k) => {
     const end = C0 + st.col, len = String(st.cur).length, start = end - len + 1, range = [];
     for (let c = start; c <= end; c++) range.push(c);
     const rowP = 2 + 2 * k, rowR = 3 + 2 * k, last = k === steps.length - 1;
-    let s = sh.step({ title: 'מחלקים', eq: st.cur % d ? `${st.cur} = ${st.qd} ${X} ${d} + ${st.cur % d}` : `${st.cur} ÷ ${d} = ${st.qd}`, cols: range, ask: `כמה פעמים ${d} נכנס ב-${st.cur}? {כתבי|כתוב} את הספרה למעלה, מעל ${ND[st.col]}.`, text: `${d} נכנס ב-${st.cur} ${st.qd} פעמים — {כותבות|כותבים} ${st.qd} למעלה, בדיוק מעל הספרה ${ND[st.col]}.${k === 0 && st.col > 0 ? ` (${d} לא נכנס ב-${ND[0]} לבד, לכן {מתחילות|מתחילים} מ-${st.cur}.)` : ''}` });
+    const curRow = k === 0 ? 1 : 1 + 2 * k, curCells = range.map((c) => [curRow, c]);
+    let s = sh.step({ title: 'מחלקים', phase: 0, eq: `${st.cur} ÷ ${d} → ${st.qd}`, focus: [...curCells, ...String(d).split('').map((_, i) => [1, i])], cols: range,
+      q: `${st.cur} ÷ ${d} = ?`, qh: `כמה פעמים ${d} נכנס ב-${st.cur}? {כתבי|כתוב} למעלה.`, table: d <= 10 ? d : 0,
+      say: st.qd * d === st.cur ? `${st.qd} × ${d} = ${st.cur}, אז {כותבות|כותבים} ${st.qd} למעלה.` : `${st.qd} × ${d} = ${st.prod} (קרוב ל-${st.cur}, לא יותר), אז {כותבות|כותבים} ${st.qd} למעלה.`,
+      ask: '', text: `${d} נכנס ב-${st.cur} ${st.qd} פעמים — {כותבות|כותבים} ${st.qd} למעלה.` });
     sh.put(0, end, st.qd, s, { cls: 'quot' });
-    s = sh.step({ title: 'כופלים', eq: `${st.qd} ${X} ${d} = ${st.prod}`, cols: range, ask: `כמה זה ${st.qd} ${X} ${d}? {כתבי|כתוב} מתחת ל-${st.cur}.`, text: `כפל: ${st.qd} ${X} ${d} = ${st.prod}. {כותבות|כותבים} מתחת ל-${st.cur}, {ומסמנות|ומסמנים} חיסור.` });
+    s = sh.step({ title: 'כופלים', phase: 1, eq: `${st.qd} × ${d} = ${st.prod}`, focus: [[0, end], ...String(d).split('').map((_, i) => [1, i])], cols: range,
+      q: `${st.qd} × ${d} = ?`, qh: `{כתבי|כתוב} מתחת ל-${st.cur}.`, say: `{כותבות|כותבים} ${st.prod} מתחת ל-${st.cur}.`, ask: '', text: `${st.qd} × ${d} = ${st.prod}.` });
     String(st.prod).split('').reverse().forEach((x, j) => sh.put(rowP, end - j, x, s));
     sh.put(rowP, start - 1, MI, s, { cls: 'op', input: false });
     sh.ul(rowP, start, end, s);
-    s = sh.step({ title: 'מחסרים', eq: `${st.cur} ${MI} ${st.prod} = ${st.rem}`, cols: range, ask: `כמה זה ${st.cur} ${MI} ${st.prod}?`, text: `חיסור: ${st.cur} ${MI} ${st.prod} = ${st.rem}.${last ? (st.rem ? ` לא נשארו ספרות להוריד — השארית היא ${st.rem}. התוצאה: ${q} ושארית ${st.rem}.` : ` לא נשארו ספרות להוריד ואין שארית. התוצאה: ${q}.`) : st.rem === 0 ? ' לא נשאר כלום.' : ''}` });
-    if (st.rem > 0 || last) String(st.rem).split('').reverse().forEach((x, j) => sh.put(rowR, end - j, x, s, { cls: last ? 'remfinal' : '' }));
+    const wr = st.rem > 0 || last;
+    s = sh.step({ title: 'מחסרים', phase: 2, eq: `${st.cur} − ${st.prod} = ${st.rem}`, focus: [...curCells, ...range.map((c) => [rowP, c])], cols: range,
+      q: `${st.cur} − ${st.prod} = ?`, qh: '{כתבי|כתוב} מתחת לקו.',
+      say: (last ? (st.rem ? `נשאר ${st.rem} — זו השארית. התשובה: ${q} ושארית ${st.rem} 🎉` : `נשאר 0. התשובה: ${q} 🎉`) : (wr ? `נשאר ${st.rem}.` : 'נשאר 0 — לא {כותבות|כותבים} כלום.')),
+      ask: '', text: `${st.cur} − ${st.prod} = ${st.rem}.` });
+    if (wr) String(st.rem).split('').reverse().forEach((x, j) => sh.put(rowR, end - j, x, s, { cls: last ? 'remfinal' : '' }));
     if (!last) {
       const nx = st.col + 1, nextCur = st.rem * 10 + Number(ND[nx]);
-      s = sh.step({ title: 'מורידים ספרה', eq: `↓ ${ND[nx]}`, cols: [C0 + nx], ask: `{מורידות|מורידים} את הספרה הבאה (בעקבות החץ). איזו ספרה {כותבות|כותבים}?`, text: `{מורידות|מורידים} את הספרה ${ND[nx]} למטה (בעקבות החץ) — עכשיו יש לנו ${nextCur}.` });
+      s = sh.step({ title: 'מורידים', phase: 3, eq: `↓ ${ND[nx]}`, focus: [[1, C0 + nx]], cols: [C0 + nx],
+        q: 'איזו ספרה {מורידות|מורידים}? ⬇️', qh: '{עקבי|עקוב} אחרי החץ.', say: `{מורידות|מורידים} את ה-${ND[nx]}. עכשיו יש ${nextCur}.`, ask: '', text: `{מורידות|מורידים} את ${ND[nx]}.` });
       sh.arrows.push({ c: C0 + nx, r0: 1, r1: rowR, s });
       sh.put(rowR, C0 + nx, ND[nx], s, { cls: 'brought' });
     }
@@ -204,25 +219,30 @@ function buildShortDiv(N, d) {
   steps.forEach((st, k) => {
     const last = k === steps.length - 1, end = C0 + st.col, len = String(st.cur).length;
     const range = []; for (let c = end - len + 1; c <= end; c++) range.push(c);
-    const s = sh.step({ title: 'חילוק קצר', eq: st.rem ? `${st.cur} = ${st.qd} ${X} ${d} + ${st.rem}` : `${st.cur} ÷ ${d} = ${st.qd}`, cols: range, ask: `${st.cur} ${'÷'} ${d}: כמה פעמים ${d} נכנס ב-${st.cur}?${last ? '' : ' ואם נשאר משהו — {כתבי|כתוב} אותו קטן ליד הספרה הבאה.'}`, text: '' });
+    const nxt = ND[st.col + 1];
+    const s = sh.step({ title: 'חילוק קצר', eq: `${st.cur} ÷ ${d} → ${st.qd}`, focus: range.map((c) => [1, c]), cols: range,
+      q: `${st.cur} ÷ ${d} = ?`, table: d <= 10 ? d : 0,
+      qh: last ? `כמה פעמים ${d} נכנס ב-${st.cur}? {כתבי|כתוב} למעלה.` : `כמה פעמים ${d} נכנס ב-${st.cur}? {כתבי|כתוב} למעלה${st.rem ? ', ואת מה שנשאר — קטן ליד ה-' + nxt : ''}.`,
+      say: `${st.qd} × ${d} = ${st.prod}, {כותבות|כותבים} ${st.qd} למעלה. ` + (last ? (st.rem ? `נשאר ${st.rem} — זו השארית. התשובה: ${q} ושארית ${st.rem} 🎉` : `התשובה: ${q} 🎉`) : (st.rem ? `נשאר ${st.rem} → {כותבות|כותבים} אותו קטן ליד ה-${nxt}.` : 'לא נשאר כלום.')),
+      ask: '', text: '' });
     sh.put(0, end, st.qd, s, { cls: 'quot' });
-    let txt = `${d} נכנס ב-${st.cur} ${st.qd} פעמים (${st.qd} ${X} ${d} = ${st.prod}). {כותבות|כותבים} ${st.qd} למעלה.`;
-    if (!last) { if (st.rem > 0) { sh.put(1, end + 1, st.rem, s, { small: true }); txt += ` נשאר ${st.rem} — {כותבות|כותבים} ${st.rem} קטן ליד ${ND[st.col + 1]}, וביחד זה ${st.rem}${ND[st.col + 1]}.`; } else txt += ' לא נשאר כלום.'; }
-    else txt += st.rem ? ` נשאר ${st.rem} — זו השארית. התוצאה: ${q} ושארית ${st.rem}.` : ` לא נשאר כלום. התוצאה: ${q}.`;
-    sh.steps[s].text = txt;
+    if (!last && st.rem > 0) sh.put(1, end + 1, st.rem, s, { small: true });
+    sh.steps[s].text = sh.steps[s].say;
   });
   return { sheet: sh, answer: q, rem };
 }
 
+const fin = (r) => { r.sheet.steps.forEach((x) => { x.ask = x.ask || [x.q, x.qh].filter(Boolean).join(' '); x.text = x.text || x.say; }); return r; };
 export function buildVert(spec) {
   const { op, a, b } = spec;
   if (op === 'mul') return buildMul(a, b);
   if (op === 'add') return buildAdd(a, b);
   if (op === 'sub') return buildSub(a, b);
-  if (op === 'ldiv') return buildLongDiv(a, b);
-  if (op === 'sdiv') return buildShortDiv(a, b);
+  if (op === 'ldiv') return fin(buildLongDiv(a, b));
+  if (op === 'sdiv') return fin(buildShortDiv(a, b));
   throw new Error('unknown op ' + op);
 }
+const CYCLE = ['➗ מחלקים', '✖️ כופלים', '➖ מחסרים', '⬇️ מורידים'];
 // הערך שמוצג במשבצת בשלב s
 export function cellText(cl, s, layer = 'main') { let t = ''; for (const v of cl[layer]) if (v.s <= s) t = v.v; return t; }
 export function readRow(sheet, r, s = Infinity) { let out = ''; for (let c = 0; c < sheet.cols; c++) { const cl = sheet.cells[r + ',' + c]; const t = cl ? cellText(cl, s) : ''; if (/^\d+$/.test(t)) out += t; } return out; }
@@ -299,13 +319,16 @@ export function mountVert(slot, hooks = {}) {
     else {
       const done = st.shown >= N - 1;
       let bub;
-      if (solveK !== null) { const x = sh.steps[solveK]; bub = `<div class="vq">${x.inputs.length && /[=?]/.test(ask(x)) && !/[\u0590-\u05FF]/.test(ask(x)) ? `<span class="m big" dir="ltr">${ltrPlain(ask(x))}</span>` : `<span>${ltr(ask(x))}</span>`}</div>${x.inputs.length ? '<small>{כתבי|כתוב} במשבצות המסומנות</small>' : ''}`; }
+      if (solveK !== null && !sh.steps[solveK].inputs.length) { const x = sh.steps[solveK]; bub = `${x.eq ? `<div class="vq"><span class="m big" dir="ltr">${x.eq}</span></div>` : ''}<div class="vsay">${ltr(say(x))}</div>`; }
+      else if (solveK !== null) { const x = sh.steps[solveK]; bub = `<div class="vq">${x.inputs.length && /[=?]/.test(ask(x)) && !/[\u0590-\u05FF]/.test(ask(x)) ? `<span class="m big" dir="ltr">${ltrPlain(ask(x))}</span>` : `<span>${ltr(ask(x))}</span>`}</div>${x.inputs.length ? `<small>${x.qh ? ltr(x.qh) : '{כתבי|כתוב} במשבצות המסומנות'}</small>` : ''}`; }
       else if (st.shown < 0) bub = `<div class="vq"><span>איך פותרים? {לחצי|לחץ} <b>הבא</b> 👇</span></div>`;
       else { const x = sh.steps[st.shown]; bub = `${x.eq ? `<div class="vq"><span class="m big" dir="ltr">${x.eq}</span></div>` : ''}<div class="vsay">${ltr(say(x))}</div>`; }
+      const cur = sh.steps[solveK !== null ? solveK : st.shown];
+      if (sh.cycle) h += `<div class="vcycle" dir="rtl">${CYCLE.map((c, i) => `<span class="${cur && cur.phase === i ? 'on' : ''}">${c}</span>`).join('')}</div>`;
       h += `<div class="vbub ${solveK !== null ? 'solving' : ''} ${st.msgCls || ''}" aria-live="polite">${bub}${st.msg ? `<div class="vmsg2">${st.msg}</div>` : ''}</div>`;
       if (solveK !== null) {
         const x = sh.steps[solveK];
-        h += `<div class="vbtns">${x.inputs.length ? '' : '<button class="btn primary" data-a="check">הבנתי ▶</button>'}<button class="btn soft sm" data-a="help">💡 עזרה</button><button class="btn ghost sm" data-a="stopsolve">👀 רק להסתכל</button></div>`;
+        h += `<div class="vbtns">${x.inputs.length ? '' : '<button class="btn primary" data-a="check">הבנתי ▶</button>'}<button class="btn soft sm" data-a="help">💡 עזרה</button>${x.table ? `<button class="btn soft sm" data-a="table">🔢 {חפשי|חפש} בלוח הכפל</button>` : ''}<button class="btn ghost sm" data-a="stopsolve">👀 רק להסתכל</button></div>`;
       } else {
         h += `<div class="vbtns main">${st.shown >= 0 ? '<button class="btn ghost" data-a="prev" aria-label="שלב קודם">◀</button>' : ''}
           ${done ? '<button class="btn soft" data-a="reset">↺ עוד פעם</button>' : '<button class="btn primary big" data-a="next">הבא ▶</button>'}
@@ -329,6 +352,7 @@ export function mountVert(slot, hooks = {}) {
     slot.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => act(b.dataset.a)));
   };
   const act = (a) => {
+    if (a === 'table') { const x = sh.steps[st.shown + 1]; document.dispatchEvent(new CustomEvent('open-table', { detail: { r: x && x.table } })); return; }
     st.msg = ''; st.msgCls = ''; st.errs = null;
     if (a === 'next' || a === 'help') { st.shown = Math.min(N - 1, st.shown + 1); st.vals = {}; st.tries = 0; st.focus = true; if (a === 'help') { st.msg = 'ככה עושים את השלב הזה 👆 עכשיו {נסי|נסה} את הבא!'; st.msgCls = 'info'; if (st.shown >= N - 1) st.solving = false; } }
     if (a === 'full') { st.shown = N - 1; st.solving = false; }
