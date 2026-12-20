@@ -481,3 +481,21 @@ html[data-theme="soccer"] .bg-deco span { border-color: rgba(255, 255, 255, .5);
 .vcycle span { padding: 3px 5px; white-space: nowrap; border-radius: 999px; background: #fff; border: 1.5px solid var(--lilac); color: #000; opacity: .65; }
 .vcycle span.on { background: var(--lilacM); border-color: var(--lilacD); opacity: 1; font-weight: 800; }
 .vcycle i { font-style: normal; opacity: .5; font-size: .8em; }
+/* חוק הפילוג — לוח שלב אחר שלב */
+.dboard { background: #fff; border: 2px solid var(--lilac); border-radius: 20px; padding: 12px 10px; text-align: center; }
+.dhead { font-size: 1.8rem; font-weight: 800; }
+.dbar { display: flex; margin: 8px auto 6px; max-width: 320px; min-height: 58px; border: 2.5px solid #000; border-radius: 10px; overflow: hidden; }
+.dblk { display: flex; flex-direction: column; justify-content: center; align-items: center; min-width: 54px; padding: 4px 2px; border-inline-start: 2px solid #000; }
+.dblk:first-child { border-inline-start: 0; }
+.dblk small { font-size: .78rem; font-weight: 700; white-space: nowrap; direction: ltr; }
+.dblk b { font-size: 1.15rem; min-height: 1.2em; }
+.dblk.c0, .dpar.c0 { background: var(--blue); } .dblk.c1, .dpar.c1 { background: var(--pink); } .dblk.c2, .dpar.c2 { background: var(--lilacM); }
+.dblk.focus { outline: 3px solid var(--lilacD); outline-offset: -3px; }
+.dline { font-size: 1.35rem; font-weight: 700; margin: 6px 0; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
+.dline.fin { font-size: 1.6rem; }
+.dpar { padding: 1px 6px; border-radius: 10px; white-space: nowrap; }
+.dv { font-weight: 800; }
+.dq { display: inline-block; min-width: 1.4em; color: #000; opacity: .45; }
+.dvi { font: inherit; font-weight: 800; text-align: center; height: 1.7em; border: 2.5px dashed var(--lilacD); border-radius: 10px; background: var(--lilacL); color: #000; padding: 0; }
+.dvi:focus { outline: 3px solid var(--blueD); background: #fff; }
+.dvi.err { border-color: var(--pinkD); background: var(--pinkL); }

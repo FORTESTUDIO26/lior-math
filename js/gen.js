@@ -96,29 +96,28 @@ function mulDist(L) {
     const T = a - (a % 10), U = a % 10, res = a * b;
     const sol = lines([`${a} ${X} ${b}`, `= (${T} ${X} ${b}) + (${U} ${X} ${b})`, `= ${T * b} + ${U * b}`, `= ${res}`]);
     const solution = `<p>{מפרקות|מפרקים} את ${a} לעשרות ויחידות: ${M(`${a} = ${T} + ${U}`)}, {וכופלות|וכופלים} כל חלק ב-${b}:</p>${sol}`;
-    const hints = [`פרקי את ${a} ל-${T} ול-${U}.`, `{חשבי|חשוב} ${M(`${T} ${X} ${b}`)} ו-${M(`${U} ${X} ${b}`)}.`, '{חברי|חבר} את שתי התוצאות.'];
-    const steps = [{ label: `${M(`${T} ${X} ${b}`)} = ?`, value: T * b }, { label: `${M(`${U} ${X} ${b}`)} = ?`, value: U * b }, { label: `${M(`${T * b} + ${U * b}`)} = ?`, value: res }];
-    if (kind === 'calc') return numQ({ sub: 'mul_dist', level: L, prompt: `{פתרי|פתור} בעזרת חוק הפילוג (פירוק המספר): ${M(`${a} ${X} ${b} = ?`)}`, hints, solution, steps }, res);
+    const hints = [`{פרקי|פרק} את ${a} ל-${T} ול-${U}.`, `{חשבי|חשוב} ${M(`${T} ${X} ${b}`)} ו-${M(`${U} ${X} ${b}`)}.`, '{חברי|חבר} את שתי התוצאות.'];
+        if (kind === 'calc') { const vert = { op: 'dist', a, b, s: 'a' }; return numQ({ sub: 'mul_dist', level: L, prompt: `{פתרי|פתור} בעזרת חוק הפילוג (פירוק המספר): ${M(`${a} ${X} ${b} = ?`)}`, hints, solution: `<p>{מפרקות|מפרקים}, {כופלות|כופלים} כל חלק, {ומחברות|ומחברים}:</p>${vertSlot(vert)}`, vert }, res); }
     if (kind === 'fill') return numQ({ sub: 'mul_dist', level: L, prompt: `איזה מספר חסר במקום סימן השאלה?${lines([`${a} ${X} ${b} = (${T} ${X} ${b}) + (<span class="qbox">?</span> ${X} ${b})`])}`, hints: [`${a} מתפרק ל-${T} ועוד מספר נוסף.`, `${M(`${T} + ? = ${a}`)}`], solution }, U);
     if (kind === 'part') return numQ({ sub: 'mul_dist', level: L, prompt: `{השלימי|השלם} את המספר החסר:${lines([`${a} ${X} ${b} = (${T} ${X} ${b}) + (${U} ${X} ${b})`, `= ${T * b} + <span class="qbox">?</span>`])}`, hints: [`המספר החסר הוא התוצאה של ${M(`${U} ${X} ${b}`)}.`], solution }, U * b);
     // mc — איזה ביטוי שווה
     const correct = M(`(${T} ${X} ${b}) + (${U} ${X} ${b})`);
     const ds = [M(`(${T} ${X} ${b}) + ${U}`), M(`(${T} ${X} ${U}) + (${b} ${X} ${U})`), M(`(${T} + ${b}) ${X} (${U} + ${b})`)];
-    return mcQ({ sub: 'mul_dist', level: L, prompt: `איזה ביטוי שווה ל-${M(`${a} ${X} ${b}`)}?`, hints: [`פרקי את ${a} ל-${T} ול-${U}. צריך לכפול <b>כל</b> חלק ב-${b}.`], solution, fmtChoice: (c) => c }, correct, ds);
+    return mcQ({ sub: 'mul_dist', level: L, prompt: `איזה ביטוי שווה ל-${M(`${a} ${X} ${b}`)}?`, hints: [`{פרקי|פרק} את ${a} ל-${T} ול-${U}. צריך לכפול <b>כל</b> חלק ב-${b}.`], solution, fmtChoice: (c) => c }, correct, ds);
   }
   if (kind === 'calc3') {
     a = r(1, 4) * 100 + r(1, 9) * 10 + r(1, 9); b = r(2, 6);
     const H = Math.floor(a / 100) * 100, T = Math.floor((a % 100) / 10) * 10, U = a % 10, res = a * b;
     const solution = `<p>{מפרקות|מפרקים} את ${a} למאות, עשרות ויחידות:</p>${lines([`${a} ${X} ${b}`, `= (${H} ${X} ${b}) + (${T} ${X} ${b}) + (${U} ${X} ${b})`, `= ${H * b} + ${T * b} + ${U * b}`, `= ${fmt(res)}`])}`;
-    const steps = [{ label: `${M(`${H} ${X} ${b}`)} = ?`, value: H * b }, { label: `${M(`${T} ${X} ${b}`)} = ?`, value: T * b }, { label: `${M(`${U} ${X} ${b}`)} = ?`, value: U * b }, { label: `${M(`${H * b} + ${T * b} + ${U * b}`)} = ?`, value: res }];
-    return numQ({ sub: 'mul_dist', level: L, prompt: `פרקי את המספר {ופתרי|ופתור}: ${M(`${a} ${X} ${b} = ?`)}`, hints: [`${M(`${a} = ${H} + ${T} + ${U}`)}`, `{כפלי|כפול} כל חלק ב-${b} וחברי.`], solution, steps }, res);
+        const vert = { op: 'dist', a, b, s: 'a' };
+    return numQ({ sub: 'mul_dist', level: L, prompt: `{פרקי|פרק} את המספר {ופתרי|ופתור}: ${M(`${a} ${X} ${b} = ?`)}`, hints: [`${M(`${a} = ${H} + ${T} + ${U}`)}`, `{כפלי|כפול} כל חלק ב-${b} {וחברי|וחבר}.`], solution: `<p>{מפרקות|מפרקים} למאות, עשרות ואחדות:</p>${vertSlot(vert)}`, vert }, res);
   }
   // split — פירוק הכופל הדו-ספרתי
   a = L === 3 ? r(101, 199) : r(13, 49); b = r(12, 29); if (b % 10 === 0) b++;
   const T = b - (b % 10), U = b % 10, res = a * b;
   const solution = `<p>{מפרקות|מפרקים} את ${b} ל-${T} ול-${U}:</p>${lines([`${a} ${X} ${b}`, `= (${a} ${X} ${T}) + (${a} ${X} ${U})`, `= ${fmt(a * T)} + ${a * U}`, `= ${fmt(res)}`])}`;
-  const steps = [{ label: `${M(`${a} ${X} ${T}`)} = ?`, value: a * T }, { label: `${M(`${a} ${X} ${U}`)} = ?`, value: a * U }, { label: `${M(`${a * T} + ${a * U}`)} = ?`, value: res }];
-  return numQ({ sub: 'mul_dist', level: L, prompt: `{פתרי|פתור} בעזרת פירוק ${b} ל-${T} ול-${U}: ${M(`${a} ${X} ${b} = ?`)}`, hints: [`${M(`${a} ${X} ${T}`)}: {כופלות|כופלים} ב-${T / 10} {ומוסיפות|ומוסיפים} 0.`, `ואז ${M(`${a} ${X} ${U}`)}, {ומחברות|ומחברים}.`], solution, steps }, res);
+  const vert = { op: 'dist', a, b, s: 'b' };
+  return numQ({ sub: 'mul_dist', level: L, prompt: `{פתרי|פתור} בעזרת פירוק ${b} ל-${T} ול-${U}: ${M(`${a} ${X} ${b} = ?`)}`, hints: [`${M(`${a} ${X} ${T}`)}: {כופלות|כופלים} ב-${T / 10} {ומוסיפות|ומוסיפים} 0.`, `ואז ${M(`${a} ${X} ${U}`)}, {ומחברות|ומחברים}.`], solution: `<p>{מפרקות|מפרקים} את ${b} ל-${T} ול-${U}:</p>${vertSlot(vert)}`, vert }, res);
 }
 
 function divNumbers(L, short) {
@@ -538,7 +537,7 @@ function fracEstimate(L) {
     let n, k, ds;
     for (;;) { n = pick([3, 4, 5, 6, 7, 8, 9, 10, 12]); k = r(1, n - 1); const v = k / n; ds = [v, Math.abs(v - 0.5), 1 - v]; const s = ds.slice().sort((a, b) => a - b); if (s[1] - s[0] >= 1 / 12 - 1e-9) break; }
     const opts = ['0', F(1, 2), '1'], best = ds.indexOf(Math.min(...ds));
-    return Q({ sub: 'frac_estimate', level: L, type: 'mc', prompt: `${M(F(k, n))} קרוב יותר ל...`, visual: numberLine({ max: 1, div: n, mark: k }), choices: opts.map((o) => M(o)), answer: { kind: 'mc', correct: best }, answerText: M(opts[best]), hints: [`חצי מ-${n} חלקים הוא ${n / 2} חלקים.`, `השווי את ${k} ל-0, ל-${n / 2} ול-${n}.`], solution: `<p>${M(F(k, n))}: ${best === 0 ? `${k} קרוב יותר ל-0 מאשר ל-${n / 2} (חצי)` : best === 1 ? `${k} קרוב ל-${n / 2}, שהוא חצי מ-${n}` : `${k} קרוב ל-${n}, כלומר כמעט שלם`}.</p>${numberLine({ max: 1, div: n, mark: k })}` });
+    return Q({ sub: 'frac_estimate', level: L, type: 'mc', prompt: `${M(F(k, n))} קרוב יותר ל...`, visual: numberLine({ max: 1, div: n, mark: k }), choices: opts.map((o) => M(o)), answer: { kind: 'mc', correct: best }, answerText: M(opts[best]), hints: [`חצי מ-${n} חלקים הוא ${n / 2} חלקים.`, `{השווי|השווה} את ${k} ל-0, ל-${n / 2} ול-${n}.`], solution: `<p>${M(F(k, n))}: ${best === 0 ? `${k} קרוב יותר ל-0 מאשר ל-${n / 2} (חצי)` : best === 1 ? `${k} קרוב ל-${n / 2}, שהוא חצי מ-${n}` : `${k} קרוב ל-${n}, כלומר כמעט שלם`}.</p>${numberLine({ max: 1, div: n, mark: k })}` });
   }
   if (kind === 'half') {
     let n, k; do { n = pick([3, 5, 6, 7, 8, 9, 10, 12]); k = r(1, n - 1); } while (2 * k === n);

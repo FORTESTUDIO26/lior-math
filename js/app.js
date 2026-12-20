@@ -462,7 +462,7 @@ function practiceView(ses) {
   <article class="card qcard" id="qcard">
     <div class="qmeta"><span>${isReview ? 'התרגילים שכדאי לי לחזק' : ses.mode === 'guided' ? '{בואי|בוא} נתרגל יחד 💕' : 'עכשיו {את|אתה} {האלופה|האלוף} 🏅'} · תרגיל ${ses.i + 1} מתוך ${ses.qs.length}</span>${q.level ? `<span class="lvchip">${LEVELS[q.level].icon} ${LEVELS[q.level].name}</span>` : `<span class="lvchip">${SUBS[q.sub].title}</span>`}</div>
     <div id="qbox"></div>
-    ${q.vert ? `<div class="nb-box" id="nbbox"><h4>📒 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד במאונך, שלב אחר שלב:' : 'המחברת שלי — {פותרות|פותרים} במאונך:'}</h4>${vertSlot(q.vert, ses.mode === 'guided' ? 'solve' : 'interactive')}</div>` : ''}
+    ${q.vert ? `<div class="nb-box" id="nbbox"><h4>${q.vert.op === 'dist' ? `✂️ ${ses.mode === 'guided' ? '{בואי|בוא} נפרק יחד, שלב אחר שלב:' : '{מפרקות|מפרקים} {ופותרות|ופותרים}:'}` : `📒 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד במאונך, שלב אחר שלב:' : 'המחברת שלי — {פותרות|פותרים} במאונך:'}`}</h4>${vertSlot(q.vert, ses.mode === 'guided' ? 'solve' : 'interactive')}</div>` : ''}
     ${ses.mode === 'guided' ? '<div id="guided"></div>' : ''}
     <div class="feedback" id="fb" aria-live="polite"></div>
     <div class="hintbox" id="hints"></div>
@@ -618,7 +618,7 @@ function examView() {
   <article class="card qcard">
     <div class="qmeta"><span>שאלה ${E.i + 1} מתוך 20 · 5 נקודות</span><span class="lvchip">${TNAMES[q.topic]}</span></div>
     <div id="qbox"></div>
-    ${q.vert ? `<div class="nb-box"><h4>📒 טיוטה במאונך</h4>${vertSlot(q.vert, 'scratch')}</div>` : ''}
+    ${q.vert && q.vert.op !== 'dist' ? `<div class="nb-box"><h4>📒 טיוטה במאונך</h4>${vertSlot(q.vert, 'scratch')}</div>` : ''}
     <div class="actions exam-actions">
       <button class="btn soft" id="prev" ${E.i === 0 ? 'disabled' : ''}>→ הקודמת</button>
       <button class="btn ghost flagbtn ${E.flags[E.i] ? 'on' : ''}" id="flag">🚩 ${E.flags[E.i] ? 'מסומנת לחזרה' : '{סמני|סמן} לחזרה'}</button>

@@ -101,3 +101,21 @@ test('כל תרגיל במאונך באפליקציה מגיע עם פריסת �
   }
   assert.ok(SUBS.mul_vertical);
 });
+
+test('חוק הפילוג: פירוק, מכפלות וסכום נכונים', async () => {
+  const { buildDist } = await import('../js/vertical.js');
+  const d = buildDist({ a: 24, b: 6, s: 'a' });
+  assert.deepEqual(d.parts, [20, 4]); assert.deepEqual(d.prods, [120, 24]); assert.equal(d.res, 144);
+  assert.equal(buildDist({ a: 35, b: 16, s: 'b' }).steps[1].eq, '35 × 10 = 350');
+  for (let i = 0; i < 3000; i++) {
+    const s = Math.random() < 0.5 ? 'a' : 'b';
+    const a = s === 'a' ? (Math.random() < 0.5 ? 12 + Math.floor(Math.random() * 38) : 101 + Math.floor(Math.random() * 399)) : 13 + Math.floor(Math.random() * 187);
+    const b = s === 'a' ? 2 + Math.floor(Math.random() * 8) : 11 + Math.floor(Math.random() * 19);
+    const D = buildDist({ a, b, s });
+    const n = s === 'b' ? b : a;
+    assert.equal(D.parts.reduce((x, y) => x + y, 0), n);
+    assert.equal(D.prods.reduce((x, y) => x + y, 0), a * b);
+    assert.equal(D.steps.at(-1).inputs[0], String(a * b));
+    D.steps.forEach((x) => { assert.ok(x.say && x.q && x.inputs.length); assert.ok(!/undefined|NaN/.test(x.say + x.q + x.eq)); });
+  }
+});
