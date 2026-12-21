@@ -699,8 +699,6 @@ function buildTable() {
   tbl.innerHTML = `<div class="modal table-modal" role="dialog" aria-modal="true" aria-labelledby="tt">
     <div class="modal-head"><h2 id="tt">🔢 לוח הכפל שלי</h2><button class="btn ghost close" aria-label="סגירה">✕</button></div>
     <div class="t-display" dir="ltr" aria-live="polite"></div>
-    <div class="t-pickers"><div><small>מספר ראשון (שורה)</small><div class="t-row" data-k="r">${[...Array(10)].map((_, i) => `<button data-v="${i + 1}">${i + 1}</button>`).join('')}</div></div>
-    <div><small>מספר שני (עמודה)</small><div class="t-row" data-k="c">${[...Array(10)].map((_, i) => `<button data-v="${i + 1}">${i + 1}</button>`).join('')}</div></div></div>
     <div class="t-wrap"><table class="mtable" dir="ltr"><tbody>${[...Array(11)].map((_, r) => `<tr>${[...Array(11)].map((_, c) => (r === 0 && c === 0 ? '<th class="corner">×</th>' : r === 0 ? `<th data-c="${c}">${c}</th>` : c === 0 ? `<th data-r="${r}">${r}</th>` : `<td data-r="${r}" data-c="${c}">${r * c}</td>`)).join('')}</tr>`).join('')}</tbody></table></div>
     <p class="t-tip">💡 <b>גם לחילוק!</b> כדי לפתור ${M('56 ÷ 7')}, {חפשי|חפש} בשורה של 7 את המספר 56 {ובדקי|ובדוק} באיזו עמודה הוא נמצא — בעמודה של 8. לכן ${M('56 ÷ 7 = 8')}.</p>
   </div>`;
@@ -710,9 +708,7 @@ function buildTable() {
     $$(`[data-r="${tr}"]`, tbl).forEach((x) => x.classList.add('hr'));
     $$(`[data-c="${tc}"]`, tbl).forEach((x) => x.classList.add('hc'));
     const cell = tr && tc && $(`td[data-r="${tr}"][data-c="${tc}"]`, tbl); cell && cell.classList.add('hx');
-    $$('.t-row[data-k="r"] button', tbl).forEach((b) => b.classList.toggle('on', +b.dataset.v === tr));
-    $$('.t-row[data-k="c"] button', tbl).forEach((b) => b.classList.toggle('on', +b.dataset.v === tc));
-    $('.t-display', tbl).innerHTML = !tr && !tc ? '<span class="t-empty" dir="rtl">{בחרי|בחר} מספר בשורה ומספר בעמודה 👇</span>' : `<span class="tr${tr ? '' : ' q'}">${tr || '?'}</span> × <span class="tc${tc ? '' : ' q'}">${tc || '?'}</span> = <span class="tx${tr && tc ? '' : ' q'}">${tr && tc ? tr * tc : '?'}</span>`;
+    $('.t-display', tbl).innerHTML = !tr && !tc ? '<span class="t-empty" dir="rtl">{לחצי|לחץ} על משבצת בלוח 👇</span>' : `<span class="tr${tr ? '' : ' q'}">${tr || '?'}</span> × <span class="tc${tc ? '' : ' q'}">${tc || '?'}</span> = <span class="tx${tr && tc ? '' : ' q'}">${tr && tc ? tr * tc : '?'}</span>`;
   };
   tbl.addEventListener('click', (e) => {
     const t = e.target.closest('td,th,button');
@@ -721,7 +717,6 @@ function buildTable() {
     if (t.matches('td')) { tr = +t.dataset.r; tc = +t.dataset.c; }
     else if (t.matches('th[data-r]')) tr = +t.dataset.r;
     else if (t.matches('th[data-c]')) tc = +t.dataset.c;
-    else if (t.closest('.t-row')) { const k = t.closest('.t-row').dataset.k; if (k === 'r') tr = +t.dataset.v; else tc = +t.dataset.v; }
     paint();
   });
   paintTable = paint;
