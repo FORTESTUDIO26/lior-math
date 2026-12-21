@@ -98,6 +98,8 @@ function buildAdd(a, b) {
   A.forEach((d, p) => sh.put(1, col(p), d, -1));
   B.forEach((d, p) => sh.put(2, col(p), d, -1));
   sh.put(2, col(B.length), '+', -1, { cls: 'op' }); sh.ul(2, 0, W - 1, -1);
+  sh.step({ title: 'מסדרים את התרגיל', eq: `${a} + ${b}`, focus: [[1, col(0)], [2, col(0)]], cols: [col(0)], phase: -1,
+    say: 'אחדות מתחת לאחדות. {מתחילות|מתחילים} <b>מימין</b>, מעמודת האחדות.', q: '', text: 'אחדות מתחת לאחדות, ומתחילים מימין.', ask: 'מתחילים מימין, מעמודת האחדות.' });
   const L = Math.max(A.length, B.length); let carry = 0;
   for (let p = 0; p < L; p++) {
     const parts = [A[p], B[p]].filter((v) => v !== undefined), sum = parts.reduce((x, y) => x + y, 0) + carry, last = p === L - 1;
@@ -109,7 +111,9 @@ function buildAdd(a, b) {
     else { digitsR(sum).forEach((v, k) => sh.put(3, col(p + k), v, s)); txt += ` {כותבות|כותבים} ${sum}. התוצאה: ${res}.`; }
     sh.steps[s].text = txt;
     sh.steps[s].q = `${parts.join(' + ')}${carry0 ? ` + ${carry0}` : ''} = ?`;
-    sh.steps[s].say = last ? `{כותבות|כותבים} ${sum}. התשובה: ${res} 🎉` : sum >= 10 ? `{כותבות|כותבים} ${sum % 10}, ו-1 קטן למעלה.` : `{כותבות|כותבים} ${sum}.`;
+    sh.steps[s].say = last ? `{כותבות|כותבים} ${sum}. התשובה: ${res} 🎉` : sum >= 10 ? `${sum} = 10 + ${sum % 10}. {כותבות|כותבים} ${sum % 10} למטה, ואת ה-1 — קטן מעל העמודה הבאה.` : `${sum} קטן מ-10 — {כותבות|כותבים} ${sum} למטה.`;
+    sh.steps[s].qh = last ? '{כתבי|כתוב} למטה.' : 'יצא 10 או יותר? למטה — רק האחדות, ואת ה-1 — קטן מעל העמודה הבאה.';
+    sh.steps[s].phase = !last && sum >= 10 ? [0, 1, 2] : [0, 1];
   }
   return { sheet: sh, answer: res };
 }
@@ -124,8 +128,12 @@ function buildSub(a, b) {
   A.forEach((d, p) => sh.put(1, col(p), d, -1));
   B.forEach((d, p) => sh.put(2, col(p), d, -1));
   sh.put(2, col(B.length), MI, -1, { cls: 'op' }); sh.ul(2, 0, W - 1, -1);
+  sh.cycle = ['👀 למעלה קטן מדי?', '🔄 פורטים', '➖ מחסרים'];
+  sh.step({ title: 'מסדרים את התרגיל', eq: `${a} − ${b}`, focus: [[1, col(0)], [2, col(0)]], cols: [col(0)], phase: -1,
+    say: 'אחדות מתחת לאחדות. {מתחילות|מתחילים} <b>מימין</b>, ובכל עמודה {בודקות|בודקים}: הספרה למעלה קטנה מדי?', q: '', text: 'אחדות מתחת לאחדות, ומתחילים מימין.', ask: 'מתחילים מימין, מעמודת האחדות.' });
   const cur = A.slice();
   const mark = (p, s) => { const cl = sh.cell(1, col(p)); if (cl.strike === null) cl.strike = s; sh.put(0, col(p), cur[p], s, { cls: 'carry' }); };
+  let borrowed = false;
   for (let p = 0; p < A.length; p++) {
     const bot = B[p];
     if (bot !== undefined && cur[p] < bot) {
@@ -138,7 +146,10 @@ function buildSub(a, b) {
       sh.steps[s].text = j === p + 1
         ? `אי אפשר לחסר ${bot} מ-${oldP}, לכן {פורטות|פורטים}: {לוקחות|לוקחים} 1 מעמודת ${placeName(j)} — ${oldJ} הופך ל-${cur[j]} ({מוחקות|מוחקים} {וכותבות|וכותבים} למעלה), ובעמודת ${placeName(p)} יש עכשיו ${cur[p]}.`
         : `אי אפשר לחסר ${bot} מ-${oldP}, ובעמודות שמשמאל יש 0 — לכן {פורטות|פורטים} מעמודת ${placeName(j)}: ${oldJ} הופך ל-${cur[j]}, כל 0 בדרך הופך ל-9, ובעמודת ${placeName(p)} יש עכשיו ${cur[p]}.`;
-      sh.steps[s].say = `${oldP} קטן מ-${bot}, אז {פורטות|פורטים}: {לוקחות|לוקחים} 1 משמאל. ה-${oldJ} הופך ל-${cur[j]}${j === p + 1 ? '' : ', כל 0 בדרך הופך ל-9'}, וה-${oldP} הופך ל-${cur[p]}.`; sh.steps[s].q = `${oldP} קטן מ-${bot}. {פרטי|פרוט}: מה {כותבות|כותבים} למעלה?`;
+      sh.steps[s].say = `${oldP} קטן מ-${bot} — אי אפשר! {לוקחות|לוקחים} 1 מהשכן משמאל: ${oldJ} ← ${cur[j]}${j === p + 1 ? '' : ', כל 0 בדרך ← 9'}, ו-${oldP} ← ${cur[p]}.`;
+      sh.steps[s].q = `${oldP} קטן מ-${bot} — {פרטי|פרוט}!`;
+      sh.steps[s].qh = j === p + 1 ? `{כתבי|כתוב} למעלה: כמה נשאר ב-${oldJ} אחרי שלקחנו 1, וכמה יש עכשיו בעמודה (10 + ${oldP}).` : `{כתבי|כתוב} למעלה: ה-${oldJ} קטן ב-1, כל 0 בדרך הופך ל-9, ובעמודה יש 10 + ${oldP}.`;
+      sh.steps[s].phase = [0, 1]; borrowed = true;
     }
     const top = cur[p], r = top - (bot || 0);
     const leadingZero = p >= resLen;
@@ -146,7 +157,8 @@ function buildSub(a, b) {
     if (leadingZero) sh.steps[s].text = `עמודת ${placeName(p)}: ${top} ${MI} ${bot || 0} = 0 — זו הספרה הראשונה משמאל, ולא כותבים 0 בהתחלה של מספר.`;
     else { sh.put(3, col(p), r, s); sh.steps[s].text = bot === undefined ? `עמודת ${placeName(p)}: אין מה לחסר — {מורידות|מורידים} את ${top}.` : `עמודת ${placeName(p)}: ${top} ${MI} ${bot} = ${r}.`; }
     sh.steps[s].q = bot === undefined ? `${top} — אין מה לחסר. מה {כותבות|כותבים}?` : `${top} ${MI} ${bot} = ?`;
-    sh.steps[s].say = leadingZero ? 'יוצא 0 בהתחלה — לא {כותבות|כותבים} אותו.' : bot === undefined ? `{מורידות|מורידים} את ${top}.` : `{כותבות|כותבים} ${r}.`;
+    sh.steps[s].say = leadingZero ? 'יוצא 0 בהתחלה — לא {כותבות|כותבים} אותו.' : bot === undefined ? `אין מה לחסר — {מורידות|מורידים} את ${top}.` : borrowed ? `{כותבות|כותבים} ${r} למטה.` : `${top} ${top === bot ? 'שווה ל' : 'גדול מ'}-${bot}, אז אפשר לחסר. {כותבות|כותבים} ${r} למטה.`;
+    sh.steps[s].phase = borrowed ? 2 : [0, 2]; borrowed = false;
     if (p === A.length - 1) { sh.steps[s].text += ` התוצאה: ${res}.`; sh.steps[s].say += ` התשובה: ${res} 🎉`; }
   }
   return { sheet: sh, answer: res };
@@ -326,7 +338,7 @@ export function mountVert(slot, hooks = {}) {
       else if (st.shown < 0) bub = `<div class="vq"><span>איך פותרים? {לחצי|לחץ} <b>הבא</b> 👇</span></div>`;
       else { const x = sh.steps[st.shown]; bub = `${x.eq ? `<div class="vq"><span class="m big" dir="ltr">${x.eq}</span></div>` : ''}<div class="vsay">${ltr(say(x))}</div>`; }
       const cur = sh.steps[solveK !== null ? solveK : st.shown];
-      if (sh.cycle) h += `<div class="vcycle" dir="rtl">${CYCLE.map((c, i) => `<span class="${cur && cur.phase === i ? 'on' : ''}">${c}</span>`).join('')}</div>`;
+      if (sh.cycle) h += `<div class="vcycle" dir="rtl">${(Array.isArray(sh.cycle) ? sh.cycle : CYCLE).map((c, i) => `<span class="${cur && (cur.phase === i || (Array.isArray(cur.phase) && cur.phase.includes(i))) ? 'on' : ''}">${c}</span>`).join('')}</div>`;
       h += `<div class="vbub ${solveK !== null ? 'solving' : ''} ${st.msgCls || ''}" aria-live="polite">${bub}${st.msg ? `<div class="vmsg2">${st.msg}</div>` : ''}</div>`;
       if (solveK !== null) {
         const x = sh.steps[solveK];
