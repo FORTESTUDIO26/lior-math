@@ -162,7 +162,7 @@ function buildSub(a, b) {
           say: `${oldP} קטן מ-${bot} — אי אפשר! השכנים משמאל הם 0, ואין מהם מה לקחת. {הולכות|הולכים} שמאלה עד ${oldJ}: ${oldJ} ← ${cur[j]}.`,
           text: `אי אפשר לחסר ${bot} מ-${oldP}, והעמודות שמשמאל הן 0 — {הולכות|הולכים} שמאלה עד ${oldJ} ו{לוקחות|לוקחים} ממנו 1: ${oldJ} הופך ל-${cur[j]}.` });
         const s2 = sh.step({ title: 'פריטה — האפסים', eq: '0 → 9', focus: [...Array(j - p - 1)].map((_, k) => [1, col(p + 1 + k)]), cols: [...Array(j - p - 1)].map((_, k) => col(p + 1 + k)), ask: '', text: '' });
-        for (let m = j - 1; m > p; m--) { cur[m] = 9; mark(m, s2); }
+        for (let m = p + 1; m < j; m++) { cur[m] = 9; mark(m, s2); }
         Object.assign(sh.steps[s2], { phase: 1, ask: 'כל 0 בדרך הופך ל-9. {כתבי|כתוב} 9 מעל כל 0.', q: 'כל 0 בדרך הופך ל-9', qh: '{כתבי|כתוב} 9 מעל כל 0 (הוא מקבל 10 ומעביר 1 הלאה).',
           say: `כל 0 בדרך מקבל 10 ומעביר 1 הלאה — אז הוא הופך ל-<b>9</b>.`, text: 'כל 0 בדרך הופך ל-9.' });
         const s3 = sh.step({ title: 'פריטה — העמודה שלנו', eq: `10 + ${oldP}`, focus: [[1, col(p)]], cols: [col(p)], ask: '', text: '' });
@@ -480,9 +480,10 @@ function mountDist(slot, spec, mode) {
       h += `<div class="dbar" dir="ltr">${D.parts.map((p, i) => `<div class="dblk c${i} ${solveK === i + 1 ? 'focus' : ''}" style="flex:${Math.max(p, D.n / 5)}"><small>${sh >= 0 ? D.ex(p) : '?'}</small><b>${sh >= i + 1 ? fmtN(D.prods[i]) : ''}</b></div>`).join('')}</div>`;
       h += `<div class="dline" dir="ltr"><span>=</span> ${D.parts.map((p, i) => `<span class="dpar c${i}">(${spec.s === 'b' ? `${D.m} × ${val(0, i, p, k0)}` : `${val(0, i, p, k0)} × ${D.m}`})</span>`).join(' + ')}</div>`;
     }
-    D.parts.forEach((p, i) => { const t = D.steps[i + 1].trick; if (!t || reach < i + 1) return;
+    D.parts.forEach((p, i) => { const t = D.steps[i + 1].trick; if (reach < i + 1) return;
+      if (!t) { h += `<div class="dline dtrick c${i}t ${solveK === i + 1 ? 'cur' : ''}" dir="ltr"><span class="dpar c${i}">${D.ex(p)} = ${val(i + 1, 0, fmtN(D.prods[i]), k0)}</span></div>`; return; }
       h += `<div class="dline dtrick c${i}t ${solveK === i + 1 ? 'cur' : ''}" dir="ltr"><span class="dpar c${i}">${spec.s === 'b' ? `${D.m} × ${t.d}` : `${t.d} × ${D.m}`} = ${val(i + 1, 0, t.dm, k0)}</span><span class="darr">→</span><span class="dpar c${i}">${D.ex(p)} = ${val(i + 1, 1, fmtN(D.prods[i]), k0)}</span></div>`; });
-    if (reach >= 1) h += `<div class="dline" dir="ltr"><span>=</span> ${D.parts.map((p, i) => (reach >= i + 1 ? `<span class="c${i}t dslot">${D.steps[i + 1].trick && solveK === i + 1 ? '<span class="dq">?</span>' : val(i + 1, 0, fmtN(D.prods[i]), k0)}${solveK === i + 1 && !D.steps[i + 1].trick ? `<small class="dlab">${D.ex(p)}</small>` : ''}</span>` : '<span class="dq">?</span>')).join(' + ')}</div>`;
+    if (reach >= 1) h += `<div class="dline" dir="ltr"><span>=</span> ${D.parts.map((p, i) => (reach >= i + 1 ? `<span class="c${i}t dslot">${solveK === i + 1 ? '<span class="dq">?</span>' : val(i + 1, 0, fmtN(D.prods[i]), k0)}</span>` : '<span class="dq">?</span>')).join(' + ')}</div>`;
     if (reach >= N - 1) h += `<div class="dline fin" dir="ltr"><span>=</span> ${val(N - 1, 0, fmtN(D.res), k0)}</div>`;
     return h + '</div>';
   };
@@ -609,8 +610,50 @@ export function buildFrac({ x, y, o }) {
   steps.forEach((s) => { s.text = s.say; s.ask = s.q + (s.qh ? ' ' + s.qh : ''); });
   return { steps, L, rw, rn, d: L, head: `${one ? '1' : MXN(w1, n1, d1)} ${sym} ${MXN(w2, n2, d2)}`, bars: [[n1, d1], [n2, d2]], one, A0: n1 * k1, B0: n2 * k2 };
 }
+// ציור שברים: פס אחד שמספר את הסיפור
+const C1 = '#C7A6F7', C2 = '#FF9EC7';
+function segBar(n, segs, W = 260) {
+  const H = 34, pw = W / n; let s = `<svg class="fbar" viewBox="-2 -2 ${W + 4} ${H + 4}" width="${W}" height="${H}" aria-hidden="true">`;
+  let i = 0;
+  for (const g of segs) for (let k = 0; k < g.n; k++, i++) {
+    const x = (i * pw).toFixed(2);
+    s += `<rect x="${x}" y="0" width="${pw.toFixed(2)}" height="${H}" fill="${g.fill}" stroke="#000" stroke-width="1.5"/>`;
+    if (g.cross) s += `<line x1="${(i * pw + 4).toFixed(2)}" y1="5" x2="${((i + 1) * pw - 4).toFixed(2)}" y2="${H - 5}" stroke="#000" stroke-width="2.5"/><line x1="${((i + 1) * pw - 4).toFixed(2)}" y1="5" x2="${(i * pw + 4).toFixed(2)}" y2="${H - 5}" stroke="#000" stroke-width="2.5"/>`;
+  }
+  for (; i < n; i++) s += `<rect x="${(i * pw).toFixed(2)}" y="0" width="${pw.toFixed(2)}" height="${H}" fill="#fff" stroke="#000" stroke-width="1.5"/>`;
+  return s + '</svg>';
+}
+const barRow = (svg, lab) => `<div class="fpic"><span class="flabel">${lab}</span>${svg}</div>`;
+function fracPics(D, shown, solveK) {
+  const { sp } = D; if (!sp || (!D.one && (sp.x[0] || sp.y[0]))) return '';
+  const [, n1, d1] = sp.x, [, n2, d2] = sp.y, L = D.L, plus = sp.o === '+';
+  const reach = Math.max(shown, solveK ?? -1), lastP0 = D.steps.reduce((m, s, i) => (s.phase === 0 ? i : m), -1);
+  const ready = lastP0 < 0 || shown >= lastP0;
+  let h = '<div class="fpics">';
+  if (D.one) {
+    h += barRow(segBar(L, plus ? [] : [{ n: L - n2, fill: C1 }, { n: n2, fill: C2, cross: true }]), `${E(`1 = ${FR(L, L)}`)}`);
+    h += `<p class="fcap">{מוחקות|מוחקים} ${n2} חלקים — {סופרות|סופרים} מה שנשאר</p>`;
+    return h + '</div>';
+  }
+  if (d1 !== d2 || !ready) {
+    h += barRow(segBar(d1, [{ n: n1, fill: C1 }]), E(FR(n1, d1)));
+    h += barRow(segBar(d2, [{ n: n2, fill: plus ? C2 : C1 }]), E(FR(n2, d2)));
+    if (!ready) return h + '<p class="fcap">החלקים בגדלים שונים — צריך לחתוך אותם לחלקים שווים</p></div>';
+    h += '<p class="fcap">⬇️ חותכים לחלקים קטנים ושווים</p>';
+  }
+  const A = D.A0, B = D.B0;
+  if (plus) {
+    if (A + B <= L) h += barRow(segBar(L, [{ n: A, fill: C1 }, { n: B, fill: C2 }]), E(`${FR(A, L)} + ${FR(B, L)}`));
+    else { h += barRow(segBar(L, [{ n: A, fill: C1 }, { n: L - A, fill: C2 }]), E(`${FR(A, L)} + ${FR(B, L)}`)); h += barRow(segBar(L, [{ n: A + B - L, fill: C2 }]), ''); }
+    h += `<p class="fcap"><span class="dot" style="background:${C1}"></span> ${A} חלקים ועוד <span class="dot" style="background:${C2}"></span> ${B} חלקים</p>`;
+  } else {
+    h += barRow(segBar(L, [{ n: A - B, fill: C1 }, { n: B, fill: C2, cross: true }]), E(`${FR(A, L)} − ${FR(B, L)}`));
+    h += `<p class="fcap">היו ${A} חלקים, {מוחקות|מוחקים} ${B} — {סופרות|סופרים} מה שנשאר</p>`;
+  }
+  return h + '</div>';
+}
 function mountFrac(slot, spec, mode) {
-  const D = buildFrac(spec);
+  const D = buildFrac(spec); D.sp = spec;
   const ltrM = (h) => `<span class="m fbig" dir="ltr">${h}</span>`;
   mountStepper(slot, mode, {
     steps: D.steps, answer: { w: D.rw, n: D.rn, d: D.d },
@@ -620,7 +663,7 @@ function mountFrac(slot, spec, mode) {
       const lastP0 = D.steps.reduce((m, s, i) => (s.phase === 0 ? i : m), -1);
       const showL = lastP0 < 0 || shown >= lastP0;
       let h = `<div class="dboard fboard"><div class="dhead">${ltrM(D.head)}</div>`;
-      if (!D.one) h += `<div class="fbars" dir="ltr">${D.bars.map(([n, d], i) => `<div>${showL ? fbarS(D.L, i ? D.B0 : D.A0) : fbarS(d, n)}</div>`).join('')}</div>`;
+      h += fracPics(D, shown, solveK);
       D.steps.forEach((s, k) => {
         if (k > reach) return;
         const v = (i, value) => (solveK === k ? val(i, String(value).length) : `<b class="dv">${value}</b>`);

@@ -205,13 +205,13 @@ function home() {
   <section class="grid cards">
     ${cards.slice(0, TOPICS.length).concat(cards.filter((c) => c.href === '#/exam')).map((c) => `<a class="tcard ${c.cls}" href="${c.href}"><span class="tc-emoji">${c.emoji}</span><span class="tc-title">${c.title}</span><span class="tc-sub">${c.sub}</span></a>`).join('')}
   </section>
+  <section class="mini-cards">
+    ${cards.slice(TOPICS.length).filter((c) => c.href !== '#/exam' && !c.table).map((c) => `<a class="mcard ${c.cls}" href="${c.href}"><span class="tc-emoji">${c.emoji}</span><span><b>${c.title}</b><small>${c.sub}</small></span></a>`).join('')}
+  </section>
   <details class="more-menu">
-    <summary>➕ עוד</summary>
-    <section class="mini-cards">
-      ${cards.slice(TOPICS.length).filter((c) => c.href !== '#/exam' && !c.table).map((c) => `<a class="mcard ${c.cls}" href="${c.href}"><span class="tc-emoji">${c.emoji}</span><span><b>${c.title}</b><small>${c.sub}</small></span></a>`).join('')}
-    </section>
+    <summary>⚙️ הגדרות</summary>
     <div class="foot">
-      <a class="btn link" href="#/profile">⚙️ שינוי שם ועיצוב · הוספת ילד או ילדה</a>
+      <a class="btn link" href="#/profile">שינוי שם ועיצוב · הוספת ילד או ילדה</a>
       <button class="btn link" id="reset">איפוס ההתקדמות של {N}</button>
       <p class="small">ההתקדמות נשמרת במכשיר הזה בלבד</p>
     </div>
@@ -399,7 +399,11 @@ function renderQuestion(q, box, ctx) {
   if (ctx.locked) { box.classList.add('locked'); $$('input,button', box).forEach((x) => (x.disabled = true)); return; }
   // חיבור אירועים
   if (kind === 'num') { const i = $('input', box); i.oninput = () => set(i.value); i.onkeydown = (e) => { if (e.key === 'Enter') ctx.onEnter?.(); }; }
-  if (kind === 'frac') { const [w, n, d] = ['.w', '.n', '.d'].map((s) => $(s, box)); const up = () => set({ w: w.value, n: n.value, d: d.value }); [w, n, d].forEach((x) => { x.oninput = up; x.onkeydown = (e) => { if (e.key === 'Enter') ctx.onEnter?.(); }; }); }
+  if (kind === 'frac') { const [w, n, d] = ['.w', '.n', '.d'].map((s) => $(s, box)); const up = () => set({ w: w.value, n: n.value, d: d.value });
+    const P = q.answer.p, Qd = q.answer.q, nLen = () => String(w.value ? P % Qd : P).length;
+    w.addEventListener('input', () => { w.value = w.value.replace(/\D/g, ''); if (w.value.length >= String(Math.max(1, Math.floor(P / Qd))).length) n.focus(); });
+    n.addEventListener('input', () => { n.value = n.value.replace(/\D/g, ''); if (n.value.length >= nLen()) d.focus(); });
+    [w, n, d].forEach((x) => { x.addEventListener('input', up); x.onkeydown = (e) => { if (e.key === 'Enter') ctx.onEnter?.(); }; }); }
   if (kind === 'mc') $$('.choice', box).forEach((b) => (b.onclick = () => { set(+b.dataset.i); $$('.choice', box).forEach((x) => x.classList.toggle('on', x === b)); }));
   if (kind === 'multi') $$('.choice', box).forEach((b) => (b.onclick = () => { const i = +b.dataset.i; const r = resp.includes(i) ? resp.filter((x) => x !== i) : [...resp, i]; set(r); b.classList.toggle('on', r.includes(i)); }));
   if (kind === 'shade') $$('.part', box).forEach((p) => (p.onclick = () => { const i = +p.dataset.part; const r = resp.includes(i) ? resp.filter((x) => x !== i) : [...resp, i]; set(r); p.classList.toggle('on', r.includes(i)); p.setAttribute('fill', r.includes(i) ? '#C7A6F7' : '#fff'); $('.cnt', box).textContent = r.length; }));
@@ -461,6 +465,7 @@ function reviewHome() {
   setLast('התרגילים שכדאי לי לחזק');
   practiceView(ses);
 }
+const FORCED = new Set(['mul', 'add', 'sub', 'ldiv', 'sdiv', 'dist', 'order', 'frac', 'rect']);
 function practiceView(ses) {
   const isReview = ses.mode === 'review';
   const play = ses.mode === 'play', total = ses.n || ses.qs.length, steps = ses.mode === 'guided' || play || ses.fix;
@@ -470,11 +475,12 @@ function practiceView(ses) {
   const qs = (ses.st[ses.i] ||= { tries: 0, hint: 0, solved: false, first: null, resp: null, stepAt: 0, sol: false });
   app.innerHTML = `${topbar(title, back)}
   <div class="round-dots" aria-label="התקדמות">${Array.from({ length: total }, (_, i) => `<span class="${i === ses.i ? 'cur' : ''} ${ses.st[i]?.solved ? (ses.st[i].first ? 'ok' : 'soft') : ''}"></span>`).join('')}</div>
-  <article class="card qcard ${q.vert ? 'via-steps' : ''} ${play ? 'simple' : ''}" id="qcard">
+  <article class="card qcard ${q.vert && FORCED.has(q.vert.op) ? 'via-steps' : ''} ${play ? 'simple' : ''}" id="qcard">
     <div class="qmeta"><span>${play ? `תרגיל ${ses.i + 1} מתוך ${total}` : ses.fix ? '🔧 תיקון' : isReview ? 'התרגילים שכדאי לי לחזק' : ses.mode === 'guided' ? '{בואי|בוא} נתרגל יחד 💕' : 'עכשיו {את|אתה} {האלופה|האלוף} 🏅'} ${play ? '' : ` · תרגיל ${ses.i + 1} מתוך ${ses.qs.length}`}</span>${q.level ? `<span class="lvchip">${LEVELS[q.level].icon} ${LEVELS[q.level].name}</span>` : `<span class="lvchip">${SUBS[q.sub].title}</span>`}</div>
     <div id="qbox"></div>
-    ${q.vert ? `<div class="nb-box" id="nbbox"><h4>${['fid', 'nl', 'est', 'lines'].includes(q.vert.op) ? `🔍 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'order' ? `🔍 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, פעולה אחרי פעולה:' : 'פתרון פעולה אחרי פעולה:'}` : q.vert.op === 'chart' ? `📊 ${ses.mode === 'guided' ? '{בואי|בוא} נקרא יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'rect' ? `📐 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'quad' ? `🔍 {בואי|בוא} נבלוש יחד — מה הצורה?` : q.vert.op === 'frac' ? `🍕 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'dist' ? `✂️ ${ses.mode === 'guided' ? '{בואי|בוא} נפרק יחד, שלב אחר שלב:' : '{מפרקות|מפרקים} {ופותרות|ופותרים}:'}` : `📒 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד במאונך, שלב אחר שלב:' : 'המחברת שלי — {פותרות|פותרים} במאונך:'}`}</h4>${vertSlot(q.vert, steps ? 'solve' : 'interactive')}</div>` : ''}
+    ${q.vert ? `<div class="nb-box" id="nbbox"${q.vert && !FORCED.has(q.vert.op) && !qs.helpOpen ? ' hidden' : ''}><h4>${['fid', 'nl', 'est', 'lines'].includes(q.vert.op) ? `🔍 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'order' ? `🔍 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, פעולה אחרי פעולה:' : 'פתרון פעולה אחרי פעולה:'}` : q.vert.op === 'chart' ? `📊 ${ses.mode === 'guided' ? '{בואי|בוא} נקרא יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'rect' ? `📐 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'quad' ? `🔍 {בואי|בוא} נבלוש יחד — מה הצורה?` : q.vert.op === 'frac' ? `🍕 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'dist' ? `✂️ ${ses.mode === 'guided' ? '{בואי|בוא} נפרק יחד, שלב אחר שלב:' : '{מפרקות|מפרקים} {ופותרות|ופותרים}:'}` : `📒 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד במאונך, שלב אחר שלב:' : 'המחברת שלי — {פותרות|פותרים} במאונך:'}`}</h4>${vertSlot(q.vert, steps ? 'solve' : 'interactive')}</div>` : ''}
     ${ses.mode === 'guided' ? '<div id="guided"></div>' : ''}
+    ${/^frac_(word|complete|mixed)$/.test(q.sub) ? `<div class="padwrap"><button class="btn soft sm" id="padBtn" type="button">✏️ דף טיוטה</button><div class="pad" id="pad" hidden><canvas id="padC" aria-label="דף טיוטה לציור עם האצבע"></canvas><button class="btn ghost sm" id="padClr" type="button">🧽 מחיקה</button></div></div>` : ''}
     <div class="feedback" id="fb" aria-live="polite"></div>
     <div class="hintbox" id="hints"></div>
     <div class="solbox" id="sol"></div>
@@ -492,14 +498,14 @@ function practiceView(ses) {
   ${play ? '' : `<div class="bottom-nav"><a class="btn ghost" href="${back}">↩ חזרה לתפריט</a></div>`}`;
   const qbox = $('#qbox');
   const nbb = $('#nbbox');
-  const viaSteps = !!q.vert;
+  const viaSteps = !!q.vert && FORCED.has(q.vert.op);
   if (nbb) nbb.addEventListener('vert-solved', (e) => {
     if (qs.solved) return;
     fillFromSteps(e);
-    if (viaSteps) { if (qs.first === null) qs.first = e.detail.clean !== false; setTimeout(() => { $('#check').click(); $('#fb').scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); }
+    if (q.vert) { if (qs.first === null) qs.first = viaSteps && e.detail.clean !== false; setTimeout(() => { $('#check').click(); $('#fb').scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); }
   });
   function fillFromSteps(e) {
-    const toast = viaSteps ? () => {} : toastMsg;
+    const toast = () => {};
     const ans = e.detail.answer;
     if (ans && ans.shade !== undefined) {
       const ps = $$('#qbox .part'); if (!ps.length || $$('#qbox .part.on').length) return;
@@ -545,13 +551,23 @@ function practiceView(ses) {
       ch.scrollIntoView({ block: 'center' });
     }
   }
+  if ($('#padBtn')) {
+    const pad = $('#pad'), cv = $('#padC'); let ctx2, drawing = false, lx = 0, ly = 0;
+    const setup = () => { const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; cv.width = r.width * dpr; cv.height = r.height * dpr; ctx2 = cv.getContext('2d'); ctx2.scale(dpr, dpr); ctx2.lineWidth = 2.5; ctx2.lineCap = 'round'; ctx2.lineJoin = 'round'; ctx2.strokeStyle = '#000'; };
+    const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    $('#padBtn').onclick = () => { pad.hidden = !pad.hidden; if (!pad.hidden) { setup(); pad.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
+    cv.onpointerdown = (e) => { drawing = true; [lx, ly] = pos(e); cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove = (e) => { if (!drawing) return; const [x, y] = pos(e); ctx2.beginPath(); ctx2.moveTo(lx, ly); ctx2.lineTo(x, y); ctx2.stroke(); lx = x; ly = y; };
+    cv.onpointerup = cv.onpointercancel = () => { drawing = false; };
+    $('#padClr').onclick = () => setup();
+  }
   const draw = () => renderQuestion(q, qbox, { resp: qs.resp, locked: qs.solved, onChange: (r) => { qs.resp = r; saveSes(); }, onEnter: () => $('#check').click() });
   const saveSes = () => { if (!isReview && !ses.fix) { S.session = ses; save(); } };
   draw();
   const showHints = () => { $('#hints').innerHTML = q.hints.slice(0, qs.hint).map((h, i) => `<div class="hint"><b>רמז ${i + 1}:</b> ${h}</div>`).join(''); $('#hint').disabled = play ? qs.sol : qs.hint >= q.hints.length; if (play && qs.hint >= q.hints.length) $('#hint').textContent = '📖 איך פותרים?'; };
   const showSol = () => { if (qs.sol) $('#sol').innerHTML = `<div class="solution"><h4>📖 כך פותרים:</h4>${q.solution}<p class="ans-line">התשובה הנכונה: <b>${q.answerText}</b></p></div>`; };
   if (ses.mode === 'guided' && qs.hint === 0 && !q.vert && !(q.steps && q.steps.length)) qs.hint = 1;
-  if (play) { $('#explain').hidden = true; if (q.vert) $('#hint').hidden = true; }
+  if (play) { $('#explain').hidden = true; if (viaSteps) $('#hint').hidden = true; }
   showHints(); showSol();
   if (qs.solved) lockUI(true);
   // תרגול מודרך — צעדים
@@ -583,7 +599,7 @@ function practiceView(ses) {
     }
   }
   function lockUI(solved) { $('#check').disabled = true; $('#check').hidden = true; $('#retry').hidden = true; $('#next').classList.add('pulse'); if (solved) qbox.classList.add('locked'); }
-  $('#hint').onclick = () => { if (play && qs.hint >= q.hints.length) { qs.sol = true; showSol(); $('#sol').scrollIntoView({ block: 'nearest' }); } else { qs.hint = Math.min(q.hints.length, qs.hint + 1); showHints(); } if (play) $('#hint').disabled = qs.sol; saveSes(); };
+  $('#hint').onclick = () => { if (q.vert && !viaSteps && !qs.helpOpen) { qs.helpOpen = true; nbb.hidden = false; nbb.scrollIntoView({ block: 'start', behavior: 'smooth' }); saveSes(); return; } if (play && qs.hint >= q.hints.length) { qs.sol = true; showSol(); $('#sol').scrollIntoView({ block: 'nearest' }); } else { qs.hint = Math.min(q.hints.length, qs.hint + 1); showHints(); } if (play) $('#hint').disabled = qs.sol; saveSes(); };
   $('#explain').onclick = () => { qs.sol = true; showSol(); saveSes(); $('#sol').scrollIntoView({ block: 'nearest' }); };
   $('#retry').onclick = () => { qs.resp = null; $('#fb').innerHTML = ''; $('#retry').hidden = true; draw(); saveSes(); };
   $('#check').onclick = () => {

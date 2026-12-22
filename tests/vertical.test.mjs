@@ -202,5 +202,6 @@ test('שברים (זיהוי, ישר, אומדן, מילוליות) וצלעות
     else if (k === 'sides') assert.ok(q.answer.pairs.some((p) => p.join() === [...A.sides].sort().join()), ctx);
     else if (k === 'mc') assert.equal(strip(q.choices[q.answer.correct]), strip(A.choices[0]), ctx);
   }
-  for (const s of ['frac_identify', 'frac_numberline', 'frac_estimate', 'frac_word', 'geo_lines']) assert.ok(cnt[s] > 200, s + ' ' + cnt[s]);
+  for (const s of ['frac_identify', 'frac_estimate', 'frac_word', 'geo_lines']) assert.ok(cnt[s] > 150, s + ' ' + cnt[s]);
+  assert.ok(!cnt.frac_numberline, 'ישר המספרים — בלי שלבים, לוחצים ישר על הישר');
 });
