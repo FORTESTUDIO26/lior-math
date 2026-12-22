@@ -27,6 +27,30 @@ const save = () => { if (!cur()) return; try { localStorage.setItem(KEY(), JSON.
 const subStat = (sub) => (S.subs[sub] ||= { learned: false, guided: 0, rounds: 0, best: 0, bestLevel: 0, last: null, ok: 0, total: 0 });
 const levelOf = (sub) => S.level[sub] || 1;
 
+// =================== צלילים ===================
+let actx = null;
+const soundOn = () => localStorage.getItem('lior-math-sound') !== 'off';
+function sfx(kind) {
+  if (!soundOn()) return;
+  try {
+    actx ||= new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === 'suspended') actx.resume();
+    const notes = kind === 'done' ? [523, 659, 784, 1047] : kind === 'medal' ? [784, 988, 1175, 1568] : [660, 880];
+    notes.forEach((f, i) => {
+      const t = actx.currentTime + i * 0.11, o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(actx.destination);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      o.start(t); o.stop(t + 0.4);
+    });
+  } catch { /* אין צליל — לא נורא */ }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('#snd'); if (!b) return;
+  localStorage.setItem('lior-math-sound', soundOn() ? 'off' : 'on');
+  b.textContent = soundOn() ? '🔊' : '🔇'; toast(soundOn() ? '🔊 הצלילים פועלים' : '🔇 הצלילים כבויים'); b.setAttribute('aria-label', soundOn() ? 'השתקת צלילים' : 'הפעלת צלילים');
+  if (soundOn()) sfx('good');
+});
+
 // =================== מדליות ===================
 const MEDALS = [
   { id: 'ribbon', name: 'מדליית הסרט', icon: '{E}', tone: 'pink', desc: 'השלמת אימון ראשון', test: () => S.rounds >= 1 },
@@ -36,7 +60,7 @@ const MEDALS = [
   { id: 'clubs', name: 'אלות הדיוק', icon: '💯', tone: 'pink', desc: 'אימון "עכשיו {את|אתה} {האלופה|האלוף}" בלי אף טעות', test: () => S.perfect >= 1 },
   { id: 'ball', name: 'כדור האומץ', icon: '🔵', tone: 'blue', desc: 'סיום מבחן לדוגמה ראשון', test: () => S.exams.length >= 1 },
   { id: 'silver', name: 'מדליית כסף', icon: '🥈', tone: 'silver', desc: 'השלמת אימון בכל אחד מ-5 הנושאים', test: () => TOPICS.every((t) => t.subs.some((s) => subStat(s).rounds > 0)) },
-  { id: 'gold', name: 'מדליית זהב', icon: '🥇', tone: 'gold', desc: 'ציון 85 ומעלה במבחן לדוגמה', test: () => S.exams.some((e) => e.score >= 85) },
+  { id: 'gold', name: 'מדליית זהב', icon: '🥇', tone: 'gold', desc: 'ציון 85 ומעלה במבחן לדוגמה', test: () => S.exams.some((e) => e.score >= 85 && !e.short) },
   { id: 'trophy', name: 'גביע {האלופה|האלוף}', icon: '🏆', tone: 'gold', desc: 'שליטה בכל הנושאים: 80% ומעלה ב"עכשיו {את|אתה} {האלופה|האלוף}" בכל תת-נושא', test: () => Object.keys(SUBS).every((s) => mastered(s)) },
 ];
 // שמות וסמלים של מדליות לפי העיצוב שנבחר
@@ -48,7 +72,7 @@ function checkMedals() {
   if (fresh.length) { save(); setTimeout(() => medalPopup(fresh[0]), 600); }
 }
 function medalPopup(m) {
-  confetti(200);
+  confetti(200); sfx('medal');
   const d = document.createElement('div');
   d.className = 'modal-back show'; d.innerHTML = `<div class="modal medal-modal" role="dialog" aria-label="מדליה חדשה">${medalSVG(m.tone, m.icon, 110)}<h2>מדליה חדשה! 🎉</h2><h3>${m.name}</h3><p>${m.desc}</p><button class="btn primary big">יש! 💖</button></div>`;
   document.body.appendChild(d);
@@ -161,9 +185,10 @@ function home() {
     { href: '#/review', emoji: '⭐', title: 'התרגילים שכדאי לי לחזק', cls: 'lilac', sub: S.review.length ? `${S.review.length} תרגילים מחכים` : 'עוד אין — מעולה!' },
     { href: '#/achievements', emoji: '🥇', title: 'ההישגים שלי', cls: 'pink', sub: `${medals.length} מדליות · האימונים שלי` },
     { href: '#table', emoji: '🔢', title: 'לוח הכפל שלי', cls: 'blue', sub: 'תמיד כאן בשבילך', table: true },
+    { href: '#/print', emoji: '🖨️', title: 'דף עבודה להדפסה', cls: 'pink', sub: 'תרגול על נייר + דף תשובות' },
   ];
   app.innerHTML = `
-  <div class="home-top"><a class="prof-chip" href="#/profile" aria-label="החלפת משתמש והגדרות"><span>${AV[cur().g]}</span> {N} · החלפה</a></div>
+  <div class="home-top"><button class="prof-chip snd-chip" id="snd" type="button" aria-label="${soundOn() ? 'השתקת צלילים' : 'הפעלת צלילים'}">${soundOn() ? '🔊' : '🔇'}</button><a class="prof-chip" href="#/profile" aria-label="החלפת משתמש והגדרות"><span>${AV[cur().g]}</span> {N} · החלפה</a></div>
   <div class="class-banner" role="note"><span class="cb-ico">🏆</span><span>אפליקציה לתלמידי ותלמידות<br><b>כיתה ה׳1 האלופים</b></span><span class="cb-ico">🏆</span></div>
   <section class="hero">
     ${sparkles()}
@@ -461,16 +486,16 @@ function reviewHome() {
 }
 function practiceView(ses) {
   const isReview = ses.mode === 'review';
-  const title = isReview ? '⭐ לחזק' : `${ses.mode === 'guided' ? '💕' : '🏅'} ${SUBS[ses.sub].title}`;
-  const back = isReview ? '#/' : `#/sub/${ses.sub}`;
+  const title = ses.fix ? '🔧 תיקון המבחן' : isReview ? '⭐ לחזק' : `${ses.mode === 'guided' ? '💕' : '🏅'} ${SUBS[ses.sub].title}`;
+  const back = ses.fix ? '#/exam/results' : isReview ? '#/' : `#/sub/${ses.sub}`;
   const q = ses.qs[ses.i];
   const qs = (ses.st[ses.i] ||= { tries: 0, hint: 0, solved: false, first: null, resp: null, stepAt: 0, sol: false });
   app.innerHTML = `${topbar(title, back)}
   <div class="round-dots" aria-label="התקדמות">${ses.qs.map((_, i) => `<span class="${i === ses.i ? 'cur' : ''} ${ses.st[i]?.solved ? (ses.st[i].first ? 'ok' : 'soft') : ''}"></span>`).join('')}</div>
   <article class="card qcard" id="qcard">
-    <div class="qmeta"><span>${isReview ? 'התרגילים שכדאי לי לחזק' : ses.mode === 'guided' ? '{בואי|בוא} נתרגל יחד 💕' : 'עכשיו {את|אתה} {האלופה|האלוף} 🏅'} · תרגיל ${ses.i + 1} מתוך ${ses.qs.length}</span>${q.level ? `<span class="lvchip">${LEVELS[q.level].icon} ${LEVELS[q.level].name}</span>` : `<span class="lvchip">${SUBS[q.sub].title}</span>`}</div>
+    <div class="qmeta"><span>${ses.fix ? '🔧 תיקון' : isReview ? 'התרגילים שכדאי לי לחזק' : ses.mode === 'guided' ? '{בואי|בוא} נתרגל יחד 💕' : 'עכשיו {את|אתה} {האלופה|האלוף} 🏅'} · תרגיל ${ses.i + 1} מתוך ${ses.qs.length}</span>${q.level ? `<span class="lvchip">${LEVELS[q.level].icon} ${LEVELS[q.level].name}</span>` : `<span class="lvchip">${SUBS[q.sub].title}</span>`}</div>
     <div id="qbox"></div>
-    ${q.vert ? `<div class="nb-box" id="nbbox"><h4>${q.vert.op === 'order' ? `🔍 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, פעולה אחרי פעולה:' : 'פתרון פעולה אחרי פעולה:'}` : q.vert.op === 'chart' ? `📊 ${ses.mode === 'guided' ? '{בואי|בוא} נקרא יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'rect' ? `📐 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'quad' ? `🔍 {בואי|בוא} נבלוש יחד — מה הצורה?` : q.vert.op === 'frac' ? `🍕 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'dist' ? `✂️ ${ses.mode === 'guided' ? '{בואי|בוא} נפרק יחד, שלב אחר שלב:' : '{מפרקות|מפרקים} {ופותרות|ופותרים}:'}` : `📒 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד במאונך, שלב אחר שלב:' : 'המחברת שלי — {פותרות|פותרים} במאונך:'}`}</h4>${vertSlot(q.vert, ses.mode === 'guided' ? 'solve' : 'interactive')}</div>` : ''}
+    ${q.vert ? `<div class="nb-box" id="nbbox"><h4>${['fid', 'nl', 'est', 'lines'].includes(q.vert.op) ? `🔍 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'order' ? `🔍 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, פעולה אחרי פעולה:' : 'פתרון פעולה אחרי פעולה:'}` : q.vert.op === 'chart' ? `📊 ${ses.mode === 'guided' ? '{בואי|בוא} נקרא יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'rect' ? `📐 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'quad' ? `🔍 {בואי|בוא} נבלוש יחד — מה הצורה?` : q.vert.op === 'frac' ? `🍕 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'dist' ? `✂️ ${ses.mode === 'guided' ? '{בואי|בוא} נפרק יחד, שלב אחר שלב:' : '{מפרקות|מפרקים} {ופותרות|ופותרים}:'}` : `📒 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד במאונך, שלב אחר שלב:' : 'המחברת שלי — {פותרות|פותרים} במאונך:'}`}</h4>${vertSlot(q.vert, ses.mode === 'guided' || ses.fix ? 'solve' : 'interactive')}</div>` : ''}
     ${ses.mode === 'guided' ? '<div id="guided"></div>' : ''}
     <div class="feedback" id="fb" aria-live="polite"></div>
     <div class="hintbox" id="hints"></div>
@@ -491,6 +516,21 @@ function practiceView(ses) {
   if (nbb) nbb.addEventListener('vert-solved', (e) => {
     if (qs.solved) return;
     const ans = e.detail.answer;
+    if (ans && ans.shade !== undefined) {
+      const ps = $$('#qbox .part'); if (!ps.length || $$('#qbox .part.on').length) return;
+      ps.slice(0, ans.shade).forEach((p) => p.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+      toast('🎨 צבענו — {לחצי|לחץ} "{בדקי|בדוק} תשובה"'); $('#qbox').scrollIntoView({ block: 'center' }); return;
+    }
+    if (ans && ans.tick !== undefined) {
+      const h = $(`#qbox .tick-hit[data-tick="${ans.tick}"]`); if (!h) return;
+      h.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      toast('📍 סימנו על הישר — {לחצי|לחץ} "{בדקי|בדוק} תשובה"'); $('#qbox').scrollIntoView({ block: 'center' }); return;
+    }
+    if (ans && ans.sides) {
+      if ($('#qbox .side.sel')) return;
+      ans.sides.forEach((i) => $(`#qbox .side-hit[data-side="${i}"]`)?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+      toast('✔ סימנו את הצלעות — {לחצי|לחץ} "{בדקי|בדוק} תשובה"'); $('#qbox').scrollIntoView({ block: 'center' }); return;
+    }
     if (ans && ans.choices) {
       const chs = $$('#qbox .choice').filter((c) => ans.choices.includes(c.textContent.trim()));
       if (!chs.length || $$('#qbox .choice.on').length) return;
@@ -570,7 +610,7 @@ function practiceView(ses) {
       qs.solved = true; S.correct++; S.stars++;
       if (isReview) S.review = S.review.filter((x) => x.id !== q.id);
       const st = subStat(q.sub); st.total++; if (qs.first) st.ok++;
-      $('#fb').innerHTML = `<div class="fb good"><span class="pop">⭐</span> ${pick([...PRAISE, theme().praise])} <small>+1 כוכב</small></div>`;
+      $('#fb').innerHTML = `<div class="fb good"><span class="pop">⭐</span> ${pick([...PRAISE, theme().praise])} <small>+1 כוכב</small></div>`; sfx('good');
       $('#qcard').classList.add('success'); sparkle($('#qcard')); lockUI(true); renderGuidedSolved(); draw();
     } else {
       if (qs.tries === 1 && !isReview && !S.review.some((x) => x.prompt === q.prompt && x.visual === q.visual)) { S.review.push(q); if (S.review.length > 40) S.review.shift(); }
@@ -602,8 +642,8 @@ function finishRound(ses) {
   if (up) S.level[ses.sub] = ses.level + 1;
   save();
   const msg = pct >= 90 ? 'ביצוע של {אלופה|אלוף}! 🏆' : pct >= 70 ? 'אימון מצוין! {E}' : pct >= 40 ? 'יפה מאוד! עוד קצת אימון {ותגיעי|ותגיע} לשם 💜' : 'כל אימון מקדם אותך! 🌸';
-  const back = ses.mode === 'review' ? '#/' : `#/sub/${ses.sub}`;
-  app.innerHTML = `${topbar('סיום אימון', back)}
+  const back = ses.fix ? '#/exam/results' : ses.mode === 'review' ? '#/' : `#/sub/${ses.sub}`;
+  app.innerHTML = `${topbar(ses.fix ? 'סיימנו לתקן' : 'סיום אימון', back)}
   <section class="card center finish">
     ${theme().mid[0]('leap mid')}
     <h2>${msg}</h2>
@@ -611,13 +651,13 @@ function finishRound(ses) {
     ${up ? `<p class="lvup">🎉 עלית רמה! מעכשיו התרגול יהיה ברמת <b>${LEVELS[ses.level + 1].icon} ${LEVELS[ses.level + 1].name}</b>.</p>` : ''}
     <p>⭐ צברת עוד כוכבים${bonus ? ` (כולל בונוס ${bonus} על סיום האימון)` : ''}!</p>
     <div class="actions center">
-      ${ses.mode === 'review' ? '<a class="btn primary big" href="#/review">עוד תרגילים לחיזוק</a>' : `<button class="btn primary big" id="again">עוד סבב 🔁</button>`}
+      ${ses.fix ? '<a class="btn primary big" href="#/exam">למבחן חדש 🏆</a>' : ses.mode === 'review' ? '<a class="btn primary big" href="#/review">עוד תרגילים לחיזוק</a>' : `<button class="btn primary big" id="again">עוד סבב 🔁</button>`}
       ${ses.mode === 'guided' ? `<a class="btn soft big" href="#/practice/${ses.sub}/champ/${ses.level}">עכשיו {את|אתה} {האלופה|האלוף} 🏅</a>` : ''}
       ${ses.mode === 'champ' && ses.level < 3 && pct >= 80 ? `<a class="btn soft big" href="#/practice/${ses.sub}/champ/${ses.level + 1}">לרמה הבאה: ${LEVELS[ses.level + 1].name} ${LEVELS[ses.level + 1].icon}</a>` : ''}
       <a class="btn ghost" href="${back}">חזרה לתפריט</a>
     </div>
   </section>`;
-  confetti(pct >= 70 ? 180 : 90);
+  confetti(pct >= 70 ? 180 : 90); sfx('done');
   const ag = $('#again'); if (ag) ag.onclick = () => { S.session = null; save(); startPractice({ sub: ses.sub, mode: ses.mode, level: ses.level }); };
   checkMedals();
 }
@@ -634,24 +674,26 @@ route(/^#\/exam$/, () => {
     <ul class="exam-list"><li>${temo(TOPICS[0])} 4 שאלות כפל וחילוק</li><li>${temo(TOPICS[1])} 4 שאלות פעולות חשבון וסדר פעולות</li><li>${temo(TOPICS[2])} 6 שאלות שברים</li><li>${temo(TOPICS[3])} 4 שאלות גיאומטריה</li><li>📊 2 שאלות דיאגרמות</li></ul>
     <p>כל שאלה שווה 5 נקודות. <b>אין הגבלת זמן.</b> אפשר לעבור בין שאלות, לחזור אחורה ולסמן שאלות 🚩.<br>מותר להשתמש בלוח הכפל כמה שרוצים 🔢 — בלי הורדת נקודות!</p>
     <button class="btn primary big" id="start">בהצלחה! להתחלת המבחן {E}</button>
+    <div class="short-exam"><b>⏱️ אין זמן למבחן שלם?</b><span>מבחן קצר: 10 שאלות מכל הנושאים, כל שאלה 10 נקודות.</span><button class="btn soft big" id="startShort">למבחן הקצר ✨</button></div>
     ${S.exams.length ? `<p class="small">ציון קודם: ${S.exams[S.exams.length - 1].score}</p>` : ''}
   </section>`;
   $('#start').onclick = () => { S.exam = { qs: makeExam(), resp: {}, flags: {}, i: 0 }; save(); examView(); };
+  $('#startShort').onclick = () => { S.exam = { qs: makeExam(true), resp: {}, flags: {}, i: 0, short: true }; save(); examView(); };
 });
 function examView() {
-  const E = S.exam; const q = E.qs[E.i];
-  setLast('מבחן לדוגמה');
+  const E = S.exam; const q = E.qs[E.i], N = E.qs.length, pts = 100 / N;
+  setLast(E.short ? 'מבחן קצר' : 'מבחן לדוגמה');
   const answered = (i) => checkAnswer(E.qs[i], E.resp[i]) !== null;
-  app.innerHTML = `${topbar('🏆 מבחן לדוגמה')}
+  app.innerHTML = `${topbar(E.short ? '⏱️ מבחן קצר' : '🏆 מבחן לדוגמה')}
   <nav class="exam-nav" aria-label="ניווט בין שאלות">${E.qs.map((_, i) => `<button class="en ${i === E.i ? 'cur' : ''} ${answered(i) ? 'ans' : ''} ${E.flags[i] ? 'flag' : ''}" data-i="${i}">${i + 1}${E.flags[i] ? '<i>🚩</i>' : ''}</button>`).join('')}</nav>
   <article class="card qcard">
-    <div class="qmeta"><span>שאלה ${E.i + 1} מתוך 20 · 5 נקודות</span><span class="lvchip">${TNAMES[q.topic]}</span></div>
+    <div class="qmeta"><span>שאלה ${E.i + 1} מתוך ${N} · ${pts} נקודות</span><span class="lvchip">${TNAMES[q.topic]}</span></div>
     <div id="qbox"></div>
-    ${q.vert && !['dist', 'frac', 'rect', 'quad', 'chart', 'order'].includes(q.vert.op) ? `<div class="nb-box"><h4>📒 טיוטה במאונך</h4>${vertSlot(q.vert, 'scratch')}</div>` : ''}
+    ${q.vert && !['dist', 'frac', 'rect', 'quad', 'chart', 'order', 'fid', 'nl', 'est', 'lines'].includes(q.vert.op) ? `<div class="nb-box"><h4>📒 טיוטה במאונך</h4>${vertSlot(q.vert, 'scratch')}</div>` : ''}
     <div class="actions exam-actions">
       <button class="btn soft" id="prev" ${E.i === 0 ? 'disabled' : ''}>→ הקודמת</button>
       <button class="btn ghost flagbtn ${E.flags[E.i] ? 'on' : ''}" id="flag">🚩 ${E.flags[E.i] ? 'מסומנת לחזרה' : '{סמני|סמן} לחזרה'}</button>
-      ${E.i < 19 ? '<button class="btn primary" id="nextq">הבאה ←</button>' : '<button class="btn primary" id="fin2">סיום המבחן 🏁</button>'}
+      ${E.i < N - 1 ? '<button class="btn primary" id="nextq">הבאה ←</button>' : '<button class="btn primary" id="fin2">סיום המבחן 🏁</button>'}
     </div>
   </article>
   <div class="exam-foot"><span class="saved">💾 התשובות נשמרות אוטומטית</span><button class="btn next" id="finish">סיום המבחן 🏁</button></div>`;
@@ -669,16 +711,23 @@ function examView() {
 }
 function finishExam() {
   const E = S.exam; const res = E.qs.map((q, i) => checkAnswer(q, E.resp[i]) === true);
-  const ok = res.filter(Boolean).length, score = ok * 5;
+  const N = E.qs.length, ok = res.filter(Boolean).length, score = Math.round((ok * 100) / N);
   const by = {}; E.qs.forEach((q, i) => { (by[q.topic] ||= { ok: 0, n: 0 }).n++; if (res[i]) by[q.topic].ok++; });
-  S.exams.push({ date: new Date().toISOString(), score, by });
+  S.exams.push({ date: new Date().toISOString(), score, by, ...(E.short ? { short: true } : {}) });
   S.stars += ok;
-  S.lastExam = { qs: E.qs, resp: E.resp, res, score, ok, by };
+  S.lastExam = { qs: E.qs, resp: E.resp, res, score, ok, by, n: N, short: !!E.short };
   E.qs.forEach((q, i) => { if (!res[i] && !S.review.some((x) => x.id === q.id)) S.review.push(q); });
   while (S.review.length > 40) S.review.shift();
   S.exam = null; save(); checkMedals();
   go('#/exam/results');
 }
+route(/^#\/exam\/fix\/(\d+|all)$/, (which) => {
+  const R = S.lastExam; if (!R) return go('#/exam');
+  const idx = R.qs.map((_, i) => i).filter((i) => !R.res[i]); if (!idx.length) return go('#/exam/results');
+  const start = which === 'all' ? 0 : Math.max(0, idx.indexOf(+which));
+  setLast('תיקון טעויות במבחן');
+  practiceView({ sub: 'review', mode: 'review', fix: true, level: 0, qs: idx.map((i) => R.qs[i]), i: start, st: [], done: false });
+});
 route(/^#\/exam\/results$/, () => {
   const R = S.lastExam; if (!R) return go('#/exam');
   const weakest = Object.entries(R.by).sort((a, b) => a[1].ok / a[1].n - b[1].ok / b[1].n)[0];
@@ -689,7 +738,7 @@ route(/^#\/exam\/results$/, () => {
     ${medalSVG(R.score >= 85 ? 'gold' : R.score >= 70 ? 'silver' : 'bronze', R.score >= 85 ? '🥇' : '⭐', 100)}
     <div class="score"><b>${R.score}</b><span>/100</span></div>
     <h2>${msg}</h2>
-    <p>ענית נכון על <b>${R.ok}</b> מתוך 20 שאלות</p>
+    <p>ענית נכון על <b>${R.ok}</b> מתוך ${R.n || 20} שאלות${R.short ? ' (מבחן קצר)' : ''}</p>
   </section>
   <section class="card"><h3>הצלחה לפי נושאים</h3>${Object.entries(R.by).map(([t, v]) => `<div class="tbar"><span>${TNAMES[t]}</span><span class="bar"><i style="width:${(v.ok / v.n) * 100}%"></i></span><b>${v.ok}/${v.n}</b></div>`).join('')}</section>
   <div class="actions center">
@@ -697,9 +746,10 @@ route(/^#\/exam\/results$/, () => {
     <button class="btn soft big" id="newexam">מבחן חדש עם שאלות אחרות 🔁</button>
     <a class="btn ghost" href="#/">לתפריט</a>
   </div>
-  ${R.res.some((x) => !x) ? `<section class="card"><h3>📖 פתרונות לשאלות שכדאי לחזור עליהן</h3>${R.qs.map((q, i) => (R.res[i] ? '' : `<details class="wrong"><summary><b>שאלה ${i + 1}</b> · ${TNAMES[q.topic]}</summary><div class="prompt">${q.prompt}</div>${q.visual ? `<div class="visual">${q.visual}</div>` : ''}<p>התשובה שלך: ${respText(q, R.resp[i])}</p><p>התשובה הנכונה: <b>${q.answerText}</b></p><div class="solution">${q.solution}</div></details>`)).join('')}</section>` : '<section class="card center"><h3>אין אף טעות! מושלם! 🏆</h3></section>'}`;
-  $('#newexam').onclick = () => { S.exam = { qs: makeExam(), resp: {}, flags: {}, i: 0 }; save(); go('#/exam'); };
-  if (R.score >= 70) confetti(220);
+  ${R.res.some((x) => !x) ? `<section class="card fix-card"><h3>🔧 {בואי|בוא} נתקן את הטעויות</h3><p>נפתור שוב, יחד ושלב אחר שלב, את ${R.res.filter((x) => !x).length === 1 ? 'השאלה שבה טעית' : `${R.res.filter((x) => !x).length} השאלות שבהן טעית`}.</p><a class="btn primary big" href="#/exam/fix/all">{בואי|בוא} נתקן 🔧</a></section>
+  <section class="card"><h3>📖 פתרונות לשאלות שכדאי לחזור עליהן</h3>${R.qs.map((q, i) => (R.res[i] ? '' : `<details class="wrong"><summary><b>שאלה ${i + 1}</b> · ${TNAMES[q.topic]}</summary><div class="prompt">${q.prompt}</div>${q.visual ? `<div class="visual">${q.visual}</div>` : ''}<p>התשובה שלך: ${respText(q, R.resp[i])}</p><p>התשובה הנכונה: <b>${q.answerText}</b></p><a class="btn primary fixbtn" href="#/exam/fix/${i}">🔧 {בואי|בוא} נתקן — שלב אחר שלב</a><div class="solution">${q.solution}</div></details>`)).join('')}</section>` : '<section class="card center"><h3>אין אף טעות! מושלם! 🏆</h3></section>'}`;
+  $('#newexam').onclick = () => { S.exam = R.short ? { qs: makeExam(true), resp: {}, flags: {}, i: 0, short: true } : { qs: makeExam(), resp: {}, flags: {}, i: 0 }; save(); go('#/exam'); };
+  if (R.score >= 70) confetti(220); sfx('done');
 });
 
 // =================== הישגים והאימונים שלי ===================
@@ -715,7 +765,52 @@ route(/^#\/achievements$/, () => {
   <section class="card"><h3>📒 האימונים שלי</h3>${[...TOPICS, BONUS].map((t) => `<div class="my-topic"><h4>${temo(t)} ${t.title}</h4>${t.subs.map((s) => { const st = subStat(s); return `<a class="my-sub" href="#/sub/${s}"><span>${SUBS[s].title}</span><span class="badges">${st.learned ? '📖' : '<i>📖</i>'}${st.guided ? '💕' : '<i>💕</i>'}${st.rounds ? '🏅' : '<i>🏅</i>'}${mastered(s) ? '🏆' : ''}</span><span class="pct">${st.rounds ? st.best + '%' : '—'}</span></a>`; }).join('')}</div>`).join('')}
   <p class="small">📖 למדתי · 💕 תרגלתי יחד · 🏅 התאמנתי לבד · 🏆 {שולטת|שולט} (80% ומעלה ברמת אימון או מבחן)</p></section>
   <section class="card"><h3>💪 מה כדאי לחזק</h3>${weak.length || S.review.length ? `<ul>${weak.map((s) => `<li><a href="#/sub/${s}">${SUBS[s].title}</a> — בפעם האחרונה: ${subStat(s).last}%</li>`).join('')}${S.review.length ? `<li><a href="#/review">${S.review.length} תרגילים שמורים לחיזוק</a></li>` : ''}</ul>` : '<p>כרגע אין נושא שדורש חיזוק — מעולה! 🌟</p>'}</section>
-  ${S.exams.length ? `<section class="card"><h3>🏆 מבחנים לדוגמה</h3><ul>${S.exams.slice(-8).reverse().map((e) => `<li>${new Date(e.date).toLocaleDateString('he-IL')} — ציון <b>${e.score}</b></li>`).join('')}</ul>${S.lastExam ? '<a class="btn soft" href="#/exam/results">לתוצאות המבחן האחרון</a>' : ''}</section>` : ''}`;
+  <section class="card share-card"><h3>📤 דוח להורים</h3><p>סיכום קצר של ההתקדמות — נשלח רק דרך הוואטסאפ שלך, לאן {שתבחרי|שתבחר}. שום מידע לא נשמר מחוץ למכשיר.</p><a class="btn primary big wa" id="report" href="${reportLink()}" target="_blank" rel="noopener">שליחה בוואטסאפ 💬</a><details class="rep-prev"><summary>מה יישלח?</summary><pre>${reportText().replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre></details></section>
+  ${S.exams.length ? `<section class="card"><h3>🏆 מבחנים לדוגמה</h3><ul>${S.exams.slice(-8).reverse().map((e) => `<li>${new Date(e.date).toLocaleDateString('he-IL')} — ${e.short ? 'מבחן קצר, ' : ''}ציון <b>${e.score}</b></li>`).join('')}</ul>${S.lastExam ? '<a class="btn soft" href="#/exam/results">לתוצאות המבחן האחרון</a>' : ''}</section>` : ''}`;
+});
+
+function reportText() {
+  const p = cur(), sub = (s) => SUBS[s].title;
+  const tp = TOPICS.map((t) => `• ${t.title}: ${Math.round(t.subs.reduce((a, s) => a + subProgress(s), 0) / t.subs.length)}%`).join('\n');
+  const strong = allSubs().filter((s) => mastered(s) || (subStat(s).rounds && subStat(s).last >= 80));
+  const weak = allSubs().filter((s) => subStat(s).rounds && subStat(s).last < 70);
+  const notYet = allSubs().filter((s) => !subStat(s).rounds && !subStat(s).guided);
+  const ex = S.exams.length ? S.exams[S.exams.length - 1] : null;
+  return [`🎀 דוח התקדמות במתמטיקה — ${p.name}`, `התקדמות כללית: ${overall()}%`, `⭐ ${S.stars} כוכבים · ✔ ${S.correct} תשובות נכונות · ${S.rounds} אימונים`, ex ? `🏆 ${ex.short ? 'מבחן קצר' : 'מבחן לדוגמה'} אחרון: ${ex.score}/100` : '🏆 עוד לא נעשה מבחן לדוגמה', '', 'לפי נושאים:', tp, '',
+    strong.length ? `💪 חזק: ${strong.slice(0, 6).map(sub).join(', ')}` : '', weak.length ? `🌱 כדאי לחזק: ${weak.slice(0, 6).map(sub).join(', ')}` : '', notYet.length ? `📌 עוד לא תורגל: ${notYet.slice(0, 6).map(sub).join(', ')}${notYet.length > 6 ? ' ועוד' : ''}` : '✅ כל הנושאים תורגלו!', '', `נשלח מהאפליקציה: ${location.origin}${location.pathname}`].filter((x, i, a) => x !== '' || a[i - 1] !== '').join('\n');
+}
+const reportLink = () => `https://wa.me/?text=${encodeURIComponent(reportText())}`;
+
+// =================== דף עבודה להדפסה ===================
+const PRINTABLE = (q) => ['num', 'frac', 'mc'].includes(q.answer.kind) && !/{לחצי|לחץ}|{גררי|גרור}/.test(q.prompt);
+route(/^#\/print$/, () => {
+  const subs = [...TOPICS].flatMap((t) => t.subs.map((s) => ({ s, t })));
+  app.innerHTML = `${topbar('🖨️ דף עבודה להדפסה')}
+  <section class="card print-pick">
+    <p>{בחרי|בחר} נושא ורמה, ונכין דף עם 10 תרגילים — ודף תשובות נפרד בסוף.</p>
+    <label>נושא<select id="psub">${TOPICS.map((t) => `<optgroup label="${t.title}">${t.subs.map((s) => `<option value="${s}">${SUBS[s].title}</option>`).join('')}</optgroup>`).join('')}<option value="mix">🎯 ערבוב מכל הנושאים</option></select></label>
+    <div class="lv-row">${[1, 2, 3].map((l) => `<label class="lvopt"><input type="radio" name="plv" value="${l}" ${l === 2 ? 'checked' : ''}> ${LEVELS[l].icon} ${LEVELS[l].name}</label>`).join('')}</div>
+    <button class="btn primary big" id="mk">להכנת הדף 🖨️</button>
+  </section>`;
+  $('#mk').onclick = () => { const s = $('#psub').value, l = +$('input[name=plv]:checked').value; go(`#/print/${s}/${l}`); };
+});
+route(/^#\/print\/(\w+)\/([123])$/, (sub, lv) => {
+  if (sub !== 'mix' && !SUBS[sub]) return go('#/print');
+  const L = +lv, qs = [], seen = new Set(), pool = sub === 'mix' ? allSubs() : [sub];
+  for (let k = 0; qs.length < 10 && k < 400; k++) { const q = generate(pool[k % pool.length], L); if (!PRINTABLE(q) || seen.has(q.prompt + (q.visual || ''))) continue; seen.add(q.prompt + (q.visual || '')); qs.push(q); }
+  const title = sub === 'mix' ? 'ערבוב מכל הנושאים' : SUBS[sub].title, ABC = ['א', 'ב', 'ג', 'ד', 'ה'];
+  app.innerHTML = `${topbar('🖨️ דף עבודה', '#/print')}
+  <div class="actions center no-print"><button class="btn primary big" id="doPrint">הדפסה 🖨️</button><a class="btn soft" href="#/print/${sub}/${lv}" id="again">דף אחר 🔁</a></div>
+  <section class="sheet">
+    <header class="sh-head"><h2>${title} · ${LEVELS[L].icon} ${LEVELS[L].name}</h2><p>שם: ____________ &nbsp; תאריך: ________</p></header>
+    <ol class="sh-list">${qs.map((q) => `<li><div class="prompt">${q.prompt}</div>${q.visual ? `<div class="visual">${q.visual}</div>` : ''}${q.answer.kind === 'mc' ? `<div class="sh-mc">${q.choices.map((c, i) => `<span>${ABC[i]}. ${c}</span>`).join('')}</div>` : '<div class="sh-work"><span>פתרון:</span></div><div class="sh-ans">תשובה: __________</div>'}</li>`).join('')}</ol>
+  </section>
+  <section class="sheet answers">
+    <header class="sh-head"><h2>✔ דף תשובות — ${title}</h2></header>
+    <ol class="sh-key">${qs.map((q) => `<li>${q.answer.kind === 'mc' ? `${ABC[q.answer.correct]}. ` : ''}<b>${q.answerText}</b></li>`).join('')}</ol>
+  </section>`;
+  $('#doPrint').onclick = () => window.print();
+  $('#again').onclick = (e) => { e.preventDefault(); render(); };
 });
 
 // =================== לוח הכפל ===================
