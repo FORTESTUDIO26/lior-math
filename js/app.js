@@ -791,12 +791,22 @@ function reportText() {
 const reportLink = () => `https://wa.me/?text=${encodeURIComponent(reportText())}`;
 
 // =================== דף עבודה להדפסה ===================
-const PRINTABLE = (q) => ['num', 'frac', 'mc'].includes(q.answer.kind) && !/{לחצי|לחץ}|{גררי|גרור}/.test(q.prompt);
+const PRINTABLE = (q) => q.answer.kind !== 'match' && !q.picChoices && !/{גררי|גרור}/.test(q.prompt);
+// גרסת נייר לתרגילים של לחיצה: אותו ציור בלי סימון, ו"סמני / צבעי / ציירי" במקום "לחצי"
+function paperQ(q) {
+  const k = q.answer.kind, I = q.inter; let prompt = q.prompt, visual = q.visual || '';
+  if (k === 'shade') { visual = I.shape === 'pie' ? pie(I.parts, [], { size: 150 }) : fbar(I.parts, [], { width: 260, height: 50 }); prompt = prompt.replace('{לחצי|לחץ} על החלקים כדי לצבוע', '{צבעי|צבע}'); }
+  if (k === 'nl') { visual = numberLine({ max: I.max, div: I.div }); prompt = prompt.replace('{לחצי|לחץ} על ישר המספרים במקום של', '{סמני|סמן} על ישר המספרים את').replace('{לחצי|לחץ} על המקום של', '{סמני|סמן} על הישר את'); }
+  if (k === 'sides') { visual = quad({ pts: I.pts, rightAngles: I.right, size: 190 }); prompt = prompt.replace('{לחצי|לחץ} על שתי צלעות', '{כתבי|כתוב} את השמות של שתי צלעות'); }
+  if (k === 'bar') { visual = barChart(I); prompt = prompt.replace('{לחצי|לחץ} בתוך המסגרת המקווקוות כדי לצייר', '{ציירי|צייר}'); }
+  prompt = prompt.replace(/\{לחצי\|לחץ\} על/g, '{סמני|סמן} את').replace(/\{לחצי\|לחץ\}/g, '{סמני|סמן}');
+  return { prompt, visual, paper: ['shade', 'nl', 'bar'].includes(k) };
+}
 route(/^#\/print$/, () => {
   const subs = [...TOPICS].flatMap((t) => t.subs.map((s) => ({ s, t })));
   app.innerHTML = `${topbar('🖨️ דף עבודה להדפסה')}
   <section class="card print-pick">
-    <p>{בחרי|בחר} נושא ורמה, ונכין דף עם 10 תרגילים — ודף תשובות נפרד בסוף.</p>
+    <p>{בחרי|בחר} נושא ורמה, ונכין 5 דפים שונים, 10 תרגילים בכל דף — ודף תשובות לכולם בסוף.</p>
     <label>נושא<select id="psub">${TOPICS.map((t) => `<optgroup label="${t.title}">${t.subs.map((s) => `<option value="${s}">${SUBS[s].title}</option>`).join('')}</optgroup>`).join('')}<option value="mix">🎯 ערבוב מכל הנושאים</option></select></label>
     <div class="lv-row">${[1, 2, 3].map((l) => `<label class="lvopt"><input type="radio" name="plv" value="${l}" ${l === 2 ? 'checked' : ''}> ${LEVELS[l].icon} ${LEVELS[l].name}</label>`).join('')}</div>
     <button class="btn primary big" id="mk">להכנת הדף 🖨️</button>
@@ -806,17 +816,20 @@ route(/^#\/print$/, () => {
 route(/^#\/print\/(\w+)\/([123])$/, (sub, lv) => {
   if (sub !== 'mix' && !SUBS[sub]) return go('#/print');
   const L = +lv, qs = [], seen = new Set(), pool = sub === 'mix' ? allSubs() : [sub];
-  for (let k = 0; qs.length < 10 && k < 400; k++) { const q = generate(pool[k % pool.length], L); if (!PRINTABLE(q) || seen.has(q.prompt + (q.visual || ''))) continue; seen.add(q.prompt + (q.visual || '')); qs.push(q); }
+  const PAGES = 5, PER = 10;
+  const lvls = [L, L, L, L === 3 ? 2 : L + 1, L === 1 ? 3 : L - 1];
+  for (let k = 0; qs.length < PAGES * PER && k < 6000; k++) { const q = generate(pool[k % pool.length], k < 2500 ? L : lvls[k % 5]); if (!PRINTABLE(q) || seen.has(q.prompt + (q.visual || ''))) continue; seen.add(q.prompt + (q.visual || '')); qs.push(q); }
+  const pages = []; for (let i = 0; i < qs.length; i += PER) pages.push(qs.slice(i, i + PER));
   const title = sub === 'mix' ? 'ערבוב מכל הנושאים' : SUBS[sub].title, ABC = ['א', 'ב', 'ג', 'ד', 'ה'];
   app.innerHTML = `${topbar('🖨️ דף עבודה', '#/print')}
-  <div class="actions center no-print"><button class="btn primary big" id="doPrint">הדפסה 🖨️</button><a class="btn soft" href="#/print/${sub}/${lv}" id="again">דף אחר 🔁</a></div>
-  <section class="sheet">
-    <header class="sh-head"><h2>${title} · ${LEVELS[L].icon} ${LEVELS[L].name}</h2><p>שם: ____________ &nbsp; תאריך: ________</p></header>
-    <ol class="sh-list">${qs.map((q) => `<li><div class="prompt">${q.prompt}</div>${q.visual ? `<div class="visual">${q.visual}</div>` : ''}${q.answer.kind === 'mc' ? `<div class="sh-mc">${q.choices.map((c, i) => `<span>${ABC[i]}. ${c}</span>`).join('')}</div>` : '<div class="sh-work"><span>פתרון:</span></div><div class="sh-ans">תשובה: __________</div>'}</li>`).join('')}</ol>
-  </section>
+  <div class="actions center no-print"><button class="btn primary big" id="doPrint">הדפסה 🖨️ (${pages.length} דפים + תשובות)</button><a class="btn soft" href="#/print/${sub}/${lv}" id="again">דפים אחרים 🔁</a></div>
+  ${pages.map((pg, pi) => `<section class="sheet">
+    <header class="sh-head"><h2>${title} · ${LEVELS[L].icon} ${LEVELS[L].name} · דף ${pi + 1}</h2><p>שם: ____________ &nbsp; תאריך: ________</p></header>
+    <ol class="sh-list">${pg.map((q) => { const P = paperQ(q); return `<li><div class="prompt">${P.prompt}</div>${P.visual ? `<div class="visual">${P.visual}</div>` : ''}${P.paper ? '' : q.answer.kind === 'mc' || q.answer.kind === 'multi' ? `<div class="sh-mc">${q.choices.map((c, i) => `<span>${ABC[i]}. ${c}</span>`).join('')}</div>` : '<div class="sh-work"><span>פתרון:</span></div><div class="sh-ans">תשובה: __________</div>'}</li>`; }).join('')}</ol>
+  </section>`).join('')}
   <section class="sheet answers">
     <header class="sh-head"><h2>✔ דף תשובות — ${title}</h2></header>
-    <ol class="sh-key">${qs.map((q) => `<li>${q.answer.kind === 'mc' ? `${ABC[q.answer.correct]}. ` : ''}<b>${q.answerText}</b></li>`).join('')}</ol>
+    ${pages.map((pg, pi) => `<h3 class="sh-pg">דף ${pi + 1}</h3><ol class="sh-key">${pg.map((q) => `<li>${q.answer.kind === 'mc' ? `${ABC[q.answer.correct]}. ` : q.answer.kind === 'multi' ? `${q.answer.correct.map((i) => ABC[i]).join(', ')}. ` : ''}<b>${q.answerText}</b></li>`).join('')}</ol>`).join('')}
   </section>`;
   $('#doPrint').onclick = () => window.print();
   $('#again').onclick = (e) => { e.preventDefault(); render(); };
