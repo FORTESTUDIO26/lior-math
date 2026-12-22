@@ -138,3 +138,22 @@ test('שברים שלב אחר שלב: התוצאה שווה לחשבון האמ
   }
   assert.ok(n > 1500, 'נבדקו ' + n);
 });
+
+test('גיאומטריה שלב אחר שלב: תשובת המחברת = תשובת השאלה', async () => {
+  const { buildRect, buildQuad, QNAMES } = await import('../js/vertical.js');
+  let n = 0, nq = 0;
+  for (const L of [1, 2, 3]) for (let i = 0; i < 500; i++) {
+    const q = generate('geo_area_perim', L); if (!q.vert) continue; n++;
+    const D = buildRect(q.vert);
+    assert.equal(D.answer, q.answer.value, JSON.stringify(q.vert));
+    for (const s of D.steps) { assert.ok(s.say && s.q); if (s.choice) assert.ok(s.choice.opts[s.choice.c]); else { assert.ok(s.inputs.length); s.inputs.forEach((v) => assert.match(v, /^\d+$/)); assert.ok(!/undefined|NaN/.test(s.say + s.tpl((i, v) => v))); } }
+    if (['area', 'perim'].includes(q.vert.ask)) { const u = D.steps.at(-1); assert.ok(u.choice); assert.ok(q.unit.includes(u.choice.opts[u.choice.c]) || q.unit === u.choice.opts[u.choice.c], q.unit + ' ' + u.choice.opts[u.choice.c]); }
+  }
+  for (const L of [1, 2, 3]) for (let i = 0; i < 500; i++) {
+    const q = generate('geo_quads', L); if (!q.vert) continue; nq++;
+    const D = buildQuad(q.vert), name = QNAMES[D.steps[2].choice.c];
+    if (q.type === 'mc') assert.equal(q.choices[q.answer.correct], name);
+    else assert.deepEqual(q.answer.correct.map((i) => q.choices[i]).sort(), [...D.info.all].sort());
+  }
+  assert.ok(n > 1000 && nq > 300, n + ' ' + nq);
+});

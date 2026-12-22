@@ -4,6 +4,7 @@
 const PLACE_AB = ['א', 'ע', 'מ', 'א״ל', 'ע״א', 'מ״א', 'מ״ל'];
 const PLACES = ['האחדות', 'העשרות', 'המאות', 'האלפים', 'עשרות האלפים', 'מאות האלפים', 'המיליונים'];
 const digitsR = (n) => String(n).split('').reverse().map(Number); // ספרות מימין לשמאל
+import { quad } from './visuals.js';
 const X = '×', MI = '−';
 
 class Sheet {
@@ -250,6 +251,7 @@ export function buildVert(spec) {
   if (op === 'mul') return buildMul(a, b);
   if (op === 'add') return buildAdd(a, b);
   if (op === 'sub') return buildSub(a, b);
+  if (op === 'rect' || op === 'quad') { const D = op === 'rect' ? buildRect(spec) : buildQuad(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: (x.inputs || []).map((v) => ({ v })) })) }, answer: D.answer }; }
   if (op === 'frac') { const D = buildFrac(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: x.inputs.map((v) => ({ v })) })) }, answer: { w: D.rw, n: D.rn, d: D.d } }; }
   if (op === 'dist') { const D = buildDist(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: x.inputs.map((v) => ({ v })) })) }, answer: D.res }; }
   if (op === 'ldiv') return fin(buildLongDiv(a, b));
@@ -323,6 +325,8 @@ export function mountVert(slot, hooks = {}) {
   const spec = JSON.parse(slot.dataset.vert), mode = slot.dataset.mode || 'full';
   if (spec.op === 'dist') return mountDist(slot, spec, mode);
   if (spec.op === 'frac') return mountFrac(slot, spec, mode);
+  if (spec.op === 'rect') return mountRect(slot, spec, mode);
+  if (spec.op === 'quad') return mountQuad(slot, spec, mode);
   const { sheet: sh, answer: ANS } = buildVert(spec);
   const N = sh.steps.length;
   const st = { shown: mode === 'full' ? N - 1 : -1, solving: mode === 'solve', vals: {}, errs: null, msg: '', tries: 0, scratch: mode === 'scratch' };
@@ -591,7 +595,7 @@ function mountStepper(slot, mode, M) {
       const done = st.shown >= N - 1, cur = M.steps[solveK !== null ? solveK : st.shown];
       if (M.strip) h += `<div class="vcycle" dir="rtl">${M.strip.map((c, i) => `<span class="${cur && cur.phase === i ? 'on' : ''}">${c}</span>`).join('')}</div>`;
       let bub;
-      if (solveK !== null) { const x = M.steps[solveK]; bub = `<div class="vq"><span>${x.q}</span></div><small>${x.qh || '{כתבי|כתוב} במשבצות המסומנות'}</small>`; }
+      if (solveK !== null) { const x = M.steps[solveK]; bub = `<div class="vq"><span>${x.q}</span></div><small>${x.qh || '{כתבי|כתוב} במשבצות המסומנות'}</small>${x.choice ? `<div class="vchoices">${x.choice.opts.map((o, i) => `<button class="btn soft vch ${st.bad === i ? 'bad' : ''}" data-pick="${i}">${o}</button>`).join('')}</div>` : ''}`; }
       else if (st.shown < 0) bub = `<div class="vq"><span>איך פותרים? {לחצי|לחץ} <b>הבא</b> 👇</span></div>`;
       else bub = `<div class="vsay">${M.steps[st.shown].say}</div>`;
       h += `<div class="vbub ${solveK !== null ? 'solving' : ''} ${st.msgCls || ''}" aria-live="polite">${bub}${st.msg ? `<div class="vmsg2">${st.msg}</div>` : ''}</div>`;
@@ -611,10 +615,11 @@ function mountStepper(slot, mode, M) {
     });
     if (solveK !== null && ins.length && st.focus) { (ins.find((o) => !o.value) || ins[0]).focus({ preventScroll: true }); st.focus = false; }
     slot.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => act(b.dataset.a)));
+    slot.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = () => act('check', +b.dataset.pick)));
   };
-  const act = (a) => {
+  const act = (a, pickI) => {
     if (a === 'table') { const x = M.steps[st.shown + 1]; document.dispatchEvent(new CustomEvent('open-table', { detail: { r: x && x.table } })); return; }
-    st.msg = ''; st.msgCls = ''; st.errs = null;
+    st.msg = ''; st.msgCls = ''; st.errs = null; st.bad = null;
     if (a === 'next' || a === 'help') { st.shown = Math.min(N - 1, st.shown + 1); st.vals = {}; st.tries = 0; st.focus = true; if (a === 'help') { st.msg = 'ככה עושים את השלב הזה 👆 עכשיו {נסי|נסה} את הבא!'; st.msgCls = 'info'; if (st.shown >= N - 1) st.solving = false; } }
     if (a === 'full') { st.shown = N - 1; st.solving = false; }
     if (a === 'reset') { st.shown = -1; st.vals = {}; }
@@ -624,18 +629,159 @@ function mountStepper(slot, mode, M) {
     if (a === 'check') {
       const k = st.shown + 1, step = M.steps[k];
       const norm = (i) => (st.vals[i] ?? '').replace(/^0+(?=\d)/, '');
-      let wrong = step.inputs.map((x, i) => (norm(i) === x ? null : i)).filter((x) => x !== null);
+      let wrong = step.choice ? (pickI === step.choice.c ? [] : [pickI]) : step.inputs.map((x, i) => (norm(i) === x ? null : i)).filter((x) => x !== null);
       if (step.anyOrder && wrong.length && step.inputs.map((_, i) => norm(i)).sort().join(',') === [...step.inputs].sort().join(',')) wrong = [];
       if (!wrong.length) {
         st.shown = k; st.vals = {}; st.tries = 0; st.focus = true;
         st.msg = st.shown >= N - 1 ? 'פתרת לבד את כל התרגיל! 🏅' : pick(['נכון! ⭐', 'יפה! ✨', 'בדיוק! 💜', 'מעולה! {E}']); st.msgCls = 'good';
         if (st.shown >= N - 1) { st.solving = false; setTimeout(() => slot.dispatchEvent(new CustomEvent('vert-solved', { bubbles: true, detail: { answer: M.answer } })), 0); }
       } else {
-        st.tries++; st.errs = new Set(wrong.map(String)); wrong.forEach((i) => { st.vals[i] = ''; });
+        st.tries++; if (step.choice) st.bad = pickI; else { st.errs = new Set(wrong.map(String)); wrong.forEach((i) => { st.vals[i] = ''; }); }
         st.msg = st.tries >= 2 ? `רמז: ${step.say}` : 'כמעט! {נסי|נסה} שוב 💕'; st.msgCls = 'soft';
       }
     }
     draw();
   };
   draw();
+}
+
+// ---------------- גיאומטריה: שלב אחר שלב ----------------
+const UNITS = { cm: ['ס״מ', 'סמ״ר'], m: ['מטר', 'מ״ר'] };
+// spec: { op: 'rect', w, h, ask: 'perim'|'area'|'sqside'|'rectside'|'areaside'|'compare', u: 'cm'|'m', P, A, w2, h2 }
+export function buildRect(spec) {
+  const { w, h, ask } = spec, [uL, uA] = UNITS[spec.u || 'cm'], sq = w === h;
+  const steps = [];
+  const S = (o) => { o.inputs = (o.inputs || []).map(String); steps.push(o); return o; };
+  let ans;
+  const what = (isP) => S({ phase: 0, inputs: [], choice: { opts: ['היקף — המסגרת', 'שטח — מה שבפנים'], c: isP ? 0 : 1 }, hl: isP ? { frame: true } : { fill: 1 },
+    line: isP ? '🖍️ שואלים על <b>היקף</b> — המסגרת' : '🎨 שואלים על <b>שטח</b> — מה שבפנים',
+    q: 'מה שואלים — היקף או שטח?', qh: '"היקף" = המסגרת מסביב. "שטח" = כמה מקום יש בפנים.',
+    say: isP ? 'שואלים על <b>היקף</b> — אורך המסגרת מסביב. 🖍️' : 'שואלים על <b>שטח</b> — כמה משבצות יש בפנים. 🎨' });
+  const unit = (isP) => S({ phase: 2, inputs: [], choice: { opts: [uL, uA], c: isP ? 0 : 1 }, line: `📐 יחידה: <b>${isP ? uL : uA}</b>`,
+    q: 'באיזו יחידה?', qh: 'היקף הוא אורך. שטח הוא משבצות ("מרובעים").',
+    say: isP ? `היקף הוא אורך, אז היחידה היא <b>${uL}</b>.` : `שטח סופרים במשבצות ריבועיות, אז היחידה היא <b>${uA}</b>.` });
+  if (ask === 'perim') {
+    what(true);
+    if (sq) {
+      S({ phase: 1, inputs: [4], hl: { sides: [0, 1, 2, 3] }, tpl: (v) => `כמה צלעות שוות? ${v(0, 4)}`, q: 'כמה צלעות?', qh: 'לריבוע יש צלעות שוות. {ספרי|ספור} אותן.', say: `לריבוע יש <b>4</b> צלעות שוות, כל אחת ${w}.` });
+      ans = 4 * w;
+      S({ phase: 1, inputs: [ans], hl: { sides: [0, 1, 2, 3] }, tpl: (v) => `4 × ${w} = ${v(0, ans)}`, table: w <= 10 ? 4 : 0, q: 'כל המסגרת', qh: `${E(`4 × ${w}`)} — ארבע צלעות של ${w}.`, say: `המסגרת: ${E(`4 × ${w} = ${ans}`)}.` });
+    } else {
+      S({ phase: 1, inputs: [2 * w], hl: { sides: [0, 2] }, tpl: (v) => `${w} + ${w} = ${v(0, 2 * w)}`, q: 'למעלה ולמטה', qh: `הצלע העליונה והתחתונה — כל אחת ${w}.`, say: `למעלה ולמטה: ${E(`${w} + ${w} = ${2 * w}`)}.` });
+      S({ phase: 1, inputs: [2 * h], hl: { sides: [0, 2, 1, 3] }, tpl: (v) => `${h} + ${h} = ${v(0, 2 * h)}`, q: 'שני הצדדים', qh: `הצד הימני והשמאלי — כל אחד ${h}.`, say: `שני הצדדים: ${E(`${h} + ${h} = ${2 * h}`)}.` });
+      ans = 2 * (w + h);
+      S({ phase: 1, inputs: [ans], hl: { sides: [0, 1, 2, 3] }, tpl: (v) => `${2 * w} + ${2 * h} = ${v(0, ans)}`, q: 'כל המסגרת', qh: `{חברי|חבר} את שני החלקים: ${E(`${2 * w} + ${2 * h}`)}.`, say: `כל המסגרת: ${E(`${2 * w} + ${2 * h} = ${ans}`)}.` });
+    }
+    unit(true);
+  } else if (ask === 'area') {
+    what(false);
+    S({ phase: 1, inputs: [w], hl: { rows: 1 }, tpl: (v) => `בשורה אחת: ${v(0, w)} משבצות`, q: 'שורה אחת', qh: 'כמה משבצות יש בשורה הצבועה? (זה האורך)', say: `בשורה אחת יש <b>${w}</b> משבצות — כמו האורך.` });
+    S({ phase: 1, inputs: [h], hl: { rows: h, nums: true }, tpl: (v) => `כמה שורות? ${v(0, h)}`, q: 'כמה שורות?', qh: 'כמה שורות כאלה יש? (זה הרוחב)', say: `יש <b>${h}</b> שורות — כמו הרוחב.` });
+    ans = w * h;
+    S({ phase: 1, inputs: [ans], hl: { rows: h, nums: true }, tpl: (v) => `${h} × ${w} = ${v(0, ans)}`, table: w <= 10 && h <= 10 ? h : 0, q: 'כמה משבצות בסך הכול?', qh: `${h} שורות, ובכל אחת ${w}: ${E(`${h} × ${w}`)}.`, say: `${h} שורות של ${w}: ${E(`${h} × ${w} = ${ans}`)}.` });
+    unit(false);
+  } else if (ask === 'sqside') {
+    const P = 4 * w; ans = w;
+    S({ phase: 0, inputs: [4], hl: { sides: [0, 1, 2, 3], hide: true }, tpl: (v) => `כמה צלעות שוות? ${v(0, 4)}`, q: 'כמה צלעות שוות?', qh: 'בריבוע כל הצלעות שוות.', say: `ההיקף ${P} מתחלק שווה בין <b>4</b> צלעות.` });
+    S({ phase: 1, inputs: [ans], hl: { sides: [0, 1, 2, 3] }, tpl: (v) => `${P} ÷ 4 = ${v(0, ans)}`, table: 4, q: 'צלע אחת', qh: `${E(`${P} ÷ 4`)} — {חפשי|חפש} בשורה של 4 את ${P}.`, say: `צלע אחת: ${E(`${P} ÷ 4 = ${ans}`)} ${uL}.` });
+  } else if (ask === 'rectside') {
+    const P = 2 * (w + h), half = w + h; ans = h;
+    S({ phase: 0, inputs: [half], hl: { sides: [0, 1], hide: true }, tpl: (v) => `${P} ÷ 2 = ${v(0, half)}`, q: 'חצי מהמסגרת', qh: `אורך אחד ורוחב אחד הם בדיוק חצי מההיקף: ${E(`${P} ÷ 2`)}.`, say: `אורך + רוחב = חצי מההיקף: ${E(`${P} ÷ 2 = ${half}`)}.` });
+    S({ phase: 1, inputs: [ans], hl: { sides: [0, 1] }, tpl: (v) => `${half} − ${w} = ${v(0, ans)}`, q: 'הרוחב', qh: `האורך ${w}, אז הרוחב הוא מה שנשאר: ${E(`${half} − ${w}`)}.`, say: `הרוחב: ${E(`${half} − ${w} = ${ans}`)} ${uL}.` });
+  } else if (ask === 'areaside') {
+    const A = w * h; ans = h;
+    S({ phase: 1, inputs: [ans], hl: { rows: 1, hide: true }, tpl: (v) => `${w} × ${v(0, ans)} = ${A}`, table: w <= 10 ? w : 0, q: 'כמה שורות?', qh: `שטח = אורך × רוחב. כמה פעמים ${w} נכנס ב-${A}? ${E(`${A} ÷ ${w}`)}.`, say: `${E(`${A} ÷ ${w} = ${ans}`)} — הרוחב ${ans} ${uL}.` });
+  } else if (ask === 'compare') {
+    const a = w * h, b = spec.w2 * spec.h2, big = Math.max(a, b), sm = Math.min(a, b); ans = big - sm;
+    S({ phase: 1, inputs: [a], tpl: (v) => `מלבן א׳: ${E(`${w} × ${h} = ${v(0, a)}`)}`, table: w <= 10 && h <= 10 ? w : 0, q: 'שטח מלבן א׳', qh: E(`${w} × ${h}`), say: `שטח מלבן א׳: ${E(`${w} × ${h} = ${a}`)}.` });
+    S({ phase: 1, inputs: [b], tpl: (v) => `מלבן ב׳: ${E(`${spec.w2} × ${spec.h2} = ${v(0, b)}`)}`, table: spec.w2 <= 10 && spec.h2 <= 10 ? spec.w2 : 0, q: 'שטח מלבן ב׳', qh: E(`${spec.w2} × ${spec.h2}`), say: `שטח מלבן ב׳: ${E(`${spec.w2} × ${spec.h2} = ${b}`)}.` });
+    S({ phase: 2, inputs: [ans], tpl: (v) => `${big} − ${sm} = ${v(0, ans)}`, q: 'ההפרש', qh: `"בכמה גדול" = {חסרי|חסר}: ${E(`${big} − ${sm}`)}.`, say: `ההפרש: ${E(`${big} − ${sm} = ${ans}`)} ${uA}.` });
+  }
+  const last = steps[steps.length - 1];
+  const fin = ask === 'perim' ? `${ans} ${uL}` : ask === 'area' ? `${ans} ${uA}` : null;
+  if (fin) last.say += ` התשובה: <b>${fin}</b> 🎉`; else last.say += ' 🎉';
+  steps.forEach((s) => { s.text = s.say; s.ask = s.q + (s.qh ? ' ' + s.qh : ''); });
+  return { steps, answer: ans };
+}
+function rectSVG(spec, H) {
+  const { w, h } = spec, hide = H.hide, unit = UNITS[spec.u || 'cm'][0];
+  const c = Math.min(200 / w, 140 / h, 30), pw = w * c, ph = h * c, ox = 66, oy = 26;
+  const Wd = pw + ox + 66, Ht = ph + oy + 36, sides = new Set(H.sides || []);
+  let s = `<svg class="rectfig" viewBox="0 0 ${Wd.toFixed(0)} ${Ht.toFixed(0)}" width="${Math.min(Wd, 320).toFixed(0)}" aria-hidden="true">`;
+  s += `<rect x="${ox}" y="${oy}" width="${pw}" height="${ph}" fill="${H.fill || H.rows ? '#fff' : 'var(--blue)'}"/>`;
+  const rows = H.fill ? h : H.rows || 0;
+  for (let j = 0; j < rows; j++) s += `<rect x="${ox}" y="${oy + j * c}" width="${pw}" height="${c}" fill="${j % 2 ? 'var(--lilacM)' : 'var(--pinkM)'}"/>`;
+  for (let i = 1; i < w; i++) s += `<line x1="${ox + i * c}" y1="${oy}" x2="${ox + i * c}" y2="${oy + ph}" stroke="#7a7a9a" stroke-width="1"/>`;
+  for (let j = 1; j < h; j++) s += `<line x1="${ox}" y1="${oy + j * c}" x2="${ox + pw}" y2="${oy + j * c}" stroke="#7a7a9a" stroke-width="1"/>`;
+  if (H.nums && c >= 11) for (let j = 0; j < h; j++) s += `<text x="${ox + pw + 10}" y="${oy + j * c + c / 2 + 5}" font-size="${Math.min(14, c - 1)}" font-weight="700" fill="#000">${j + 1}</text>`;
+  const P = [[ox, oy], [ox + pw, oy], [ox + pw, oy + ph], [ox, oy + ph]];
+  for (let i = 0; i < 4; i++) { const A = P[i], B = P[(i + 1) % 4], on = sides.has(i) || H.frame; s += `<line x1="${A[0]}" y1="${A[1]}" x2="${B[0]}" y2="${B[1]}" stroke="${on ? (i % 2 ? '#B46AE8' : '#FF4F9A') : '#000'}" stroke-width="${on ? 7 : 3}" stroke-linecap="round"/>`; }
+  const lab = (x, y, t, a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="16" font-weight="800" fill="#000" direction="rtl">${t}</text>`;
+  const tW = hide && spec.ask === 'sqside' ? '?' : `${w} ${unit}`, tH = hide ? '?' : `${h} ${unit}`;
+  s += lab(ox + pw / 2, oy - 8, tW) + lab(ox + pw / 2, oy + ph + 24, tW) + lab(ox - 32, oy + ph / 2 + 6, tH);
+  if (!H.nums) s += lab(ox + pw + 32, oy + ph / 2 + 6, tH);
+  return s + '</svg>';
+}
+function mountRect(slot, spec, mode) {
+  const D = buildRect(spec);
+  mountStepper(slot, mode, {
+    steps: D.steps, answer: D.answer,
+    strip: spec.ask === 'perim' || spec.ask === 'area' ? ['🤔 היקף או שטח?', '✏️ מחשבים', '📐 יחידה'] : spec.ask === 'compare' ? ['🟦 שטח א׳ וב׳', '✏️ מחשבים', '➖ הפרש'] : ['🤔 מה יודעים?', '✏️ מחשבים'],
+    board: (shown, solveK, val) => {
+      const reach = Math.max(shown, solveK ?? -1);
+      let H = {};
+      D.steps.forEach((s, k) => { if (k <= reach && s.hl) H = { ...s.hl, hide: k === solveK ? s.hl.hide : false }; });
+      if (spec.ask === 'sqside' || spec.ask === 'rectside' || spec.ask === 'areaside') if (reach < D.steps.length - 1) H.hide = true;
+      let h = `<div class="dboard gboard">`;
+      if (spec.ask !== 'compare') h += `<div class="gfig" dir="ltr">${rectSVG(spec, H)}</div>`;
+      D.steps.forEach((s, k) => {
+        if (k > reach) return;
+        const v = (i, value) => (solveK === k ? val(i, String(value).length) : `<b class="dv">${value}</b>`);
+        if (s.choice) { if (k !== solveK) h += `<div class="dline gline" dir="rtl">${s.line}</div>`; return; }
+        const t = s.tpl(v), heb = /[א-ת]/.test(t.replace(/<[^>]*>/g, ''));
+        h += `<div class="dline ${k === solveK ? 'cur' : ''}" dir="rtl">${heb ? t : `<span class="m" dir="ltr">${t}</span>`}</div>`;
+      });
+      return h + '</div>';
+    },
+  });
+}
+
+// --- בלשית צורות: זוויות → צלעות → שם ---
+function shapeInfo(pts) {
+  const v = (i) => [pts[(i + 1) % 4][0] - pts[i][0], pts[(i + 1) % 4][1] - pts[i][1]], len = (i) => Math.hypot(...v(i));
+  const right = [0, 1, 2, 3].filter((k) => { const a = v(k), b = v((k + 3) % 4); return Math.abs(a[0] * b[0] + a[1] * b[1]) / (len(k) * len((k + 3) % 4)) < 0.01; });
+  const L = [0, 1, 2, 3].map(len), eq = L.every((x) => Math.abs(x - L[0]) < 0.5);
+  const name = right.length === 4 && eq ? 'ריבוע' : right.length === 4 ? 'מלבן' : eq ? 'מעוין' : 'מרובע אחר';
+  const all = ['מרובע', ...(right.length === 4 ? ['מלבן'] : []), ...(right.length === 4 && eq ? ['ריבוע'] : []), ...(eq ? ['מעוין'] : [])];
+  return { right, eq, name, all };
+}
+export const QNAMES = ['ריבוע', 'מלבן', 'מעוין', 'מרובע אחר'];
+export function buildQuad(spec) {
+  const I = shapeInfo(spec.pts), n = I.right.length, steps = [];
+  steps.push({ phase: 0, inputs: [String(n)], tpl: (v) => `זוויות ישרות: ${v(0, n)}`, q: 'כמה זוויות ישרות?', qh: 'זווית ישרה מסומנת בריבוע קטן בפינה ⦜. {ספרי|ספור} אותן.',
+    say: n === 4 ? 'יש <b>4</b> זוויות ישרות — ריבוע קטן בכל פינה.' : n === 0 ? 'אין אף זווית ישרה (<b>0</b>) — אין ריבועים קטנים בפינות.' : `יש רק <b>${n}</b> זוויות ישרות, לא 4.` });
+  steps.push({ phase: 1, inputs: [], choice: { opts: ['כן', 'לא'], c: I.eq ? 0 : 1 }, line: `4 צלעות שוות? <b>${I.eq ? 'כן' : 'לא'}</b>`, q: 'האם כל 4 הצלעות שוות?', qh: 'צלעות שוות מסומנות באותו קו קטן. האם יש קו כזה על <b>כל</b> הצלעות?',
+    say: I.eq ? '<b>כן</b> — על כל 4 הצלעות יש אותו סימון קטן.' : '<b>לא</b> — לא כל הצלעות באותו אורך.' });
+  const why = { 'ריבוע': '4 זוויות ישרות + 4 צלעות שוות = <b>ריבוע</b>! ⭐ ריבוע הוא גם מלבן וגם מעוין.', 'מלבן': '4 זוויות ישרות, אבל לא כל הצלעות שוות = <b>מלבן</b>.', 'מעוין': '4 צלעות שוות, בלי זוויות ישרות = <b>מעוין</b>.', 'מרובע אחר': 'אין 4 זוויות ישרות ואין 4 צלעות שוות — זה <b>מרובע</b>, אבל לא ריבוע, לא מלבן ולא מעוין.' };
+  steps.push({ phase: 2, inputs: [], choice: { opts: QNAMES, c: QNAMES.indexOf(I.name) }, line: `🏷️ <b>${I.name}</b>`, q: 'אז מה הצורה?', qh: '4 זוויות ישרות → מלבן. 4 צלעות שוות → מעוין. גם וגם → ריבוע.', say: why[I.name] + ' 🎉' });
+  steps.forEach((s) => { s.text = s.say; s.ask = s.q + ' ' + s.qh; });
+  return { steps, info: I };
+}
+function mountQuad(slot, spec, mode) {
+  const D = buildQuad(spec);
+  mountStepper(slot, mode, {
+    steps: D.steps, answer: { choices: spec.all ? D.info.all : [D.info.name] },
+    strip: ['⦜ זוויות', '📏 צלעות', '🏷️ שם'],
+    board: (shown, solveK, val) => {
+      const reach = Math.max(shown, solveK ?? -1);
+      let h = `<div class="dboard gboard"><div class="gfig" dir="ltr">${quad({ pts: spec.pts, rightAngles: D.info.right, equal: D.info.eq ? [[0, 1, 2, 3]] : [], labels: false, size: 190, highlight: reach >= 1 && D.info.eq ? [0, 1, 2, 3] : [] })}</div>`;
+      D.steps.forEach((s, k) => {
+        if (k > reach) return;
+        const v = (i, value) => (solveK === k ? val(i, String(value).length) : `<b class="dv">${value}</b>`);
+        if (s.choice) { if (k !== solveK) h += `<div class="dline gline" dir="rtl">${s.line}</div>`; return; }
+        h += `<div class="dline ${k === solveK ? 'cur' : ''}" dir="rtl">${s.tpl(v)}</div>`;
+      });
+      return h + '</div>';
+    },
+  });
 }
