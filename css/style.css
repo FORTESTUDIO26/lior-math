@@ -543,3 +543,9 @@ html { scroll-padding-top: 76px; }
 .gboard .dline { font-size: 1.12rem; }
 .gboard .gline { font-size: 1.02rem; }
 .gboard .dline.cur { background: var(--lilacL); border-radius: 12px; padding: 4px; }
+/* דיאגרמות — שלב אחר שלב */
+.cboard .gfig svg { max-width: 100%; height: auto; }
+.cboard .dline { font-size: 1.1rem; }
+.cboard .dline.cur { background: var(--lilacL); border-radius: 12px; padding: 4px; }
+.cboard .cmulti { display: flex; flex-wrap: wrap; gap: 6px 14px; justify-content: center; }
+.cboard .cread { white-space: nowrap; }
