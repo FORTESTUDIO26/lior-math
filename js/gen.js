@@ -344,7 +344,7 @@ function fracIdentify(L) {
     return fracQ({ sub: 'frac_identify', level: L, vert: { op: 'fid', mode: k, n, s, shape, parts }, prompt: k === 'what' ? 'איזה חלק מהצורה צבוע?' : 'איזה חלק מהצורה <b>אינו</b> צבוע?', visual: vis, hints: k === 'what' ? H : ['{ספרי|ספור} לכמה חלקים שווים מחולקת הצורה.', '{ספרי|ספור} כמה חלקים <b>לבנים</b>.'], solution: `<p>הצורה מחולקת ל-${n} חלקים שווים, ${k === 'what' ? `${s} מהם צבועים` : `${n - s} מהם לבנים`}.</p><p>לכן התשובה: ${M(F(val, n))}${gcd(val, n) > 1 ? ` (אפשר גם לצמצם: ${M(fracHTML(val, n, true))})` : ''}</p>` }, val, n);
   }
   if (k === 'shade') {
-    return Q({ sub: 'frac_identify', level: L, vert: { op: 'fid', mode: 'shade', n, s, shape }, type: 'shade', prompt: `{לחצי|לחץ} על החלקים כדי לצבוע ${M(F(s, n))} מה${shape === 'pie' ? 'עיגול' : 'מלבן'}.`, inter: { shape, parts: n }, answer: { kind: 'shade', count: s }, answerText: `${s} חלקים מתוך ${n}`, hints: [`המכנה ${n} אומר שהצורה מחולקת ל-${n} חלקים שווים.`, `המונה ${s} אומר כמה חלקים לצבוע.`], solution: `<p>צריך לצבוע ${s} חלקים מתוך ${n}:</p>${draw(s)}` });
+    return Q({ sub: 'frac_identify', level: L, type: 'shade', prompt: `{לחצי|לחץ} על החלקים כדי לצבוע ${M(F(s, n))} מה${shape === 'pie' ? 'עיגול' : 'מלבן'}.`, inter: { shape, parts: n }, answer: { kind: 'shade', count: s }, answerText: `${s} חלקים מתוך ${n}`, hints: [`המכנה ${n} אומר שהצורה מחולקת ל-${n} חלקים שווים.`, `המונה ${s} אומר כמה חלקים לצבוע.`], solution: `<p>צריך לצבוע ${s} חלקים מתוך ${n}:</p>${draw(s)}` });
   }
   if (k === 'mcf') {
     const vis = draw(s);
@@ -360,7 +360,7 @@ function fracIdentify(L) {
   const mults = [2, 3, 4].filter((m) => base[1] * m <= 12);
   const m = pick(mults), N = base[1] * m, need = base[0] * m;
   if (k === 'equiv') {
-    return Q({ sub: 'frac_identify', level: L, vert: { op: 'fid', mode: 'equiv', b: base, N, m, shape }, type: 'shade', prompt: `ה${shape === 'pie' ? 'עיגול' : 'מלבן'} מחולק ל-${N} חלקים. {צבעי|צבע} ${M(F(base[0], base[1]))} ממנו.`, inter: { shape, parts: N }, answer: { kind: 'shade', count: need }, answerText: `${need} חלקים מתוך ${N}`, hints: [`${M(F(base[0], base[1]))} שווה ל-? חלקים מתוך ${N}.`, `{הרחיבי|הרחב}: {כפלי|כפול} את המונה ואת המכנה ב-${m}.`], solution: `<p>{מרחיבות|מרחיבים} את השבר פי ${m}: ${M(`${F(base[0], base[1])} = ${F(need, N)}`)}. לכן {צובעות|צובעים} ${need} חלקים.</p>${shape === 'pie' ? pie(N, [...Array(need).keys()]) : fbar(N, [...Array(need).keys()])}` });
+    return Q({ sub: 'frac_identify', level: L, type: 'shade', prompt: `ה${shape === 'pie' ? 'עיגול' : 'מלבן'} מחולק ל-${N} חלקים. {צבעי|צבע} ${M(F(base[0], base[1]))} ממנו.`, inter: { shape, parts: N }, answer: { kind: 'shade', count: need }, answerText: `${need} חלקים מתוך ${N}`, hints: [`${M(F(base[0], base[1]))} שווה ל-? חלקים מתוך ${N}.`, `{הרחיבי|הרחב}: {כפלי|כפול} את המונה ואת המכנה ב-${m}.`], solution: `<p>{מרחיבות|מרחיבים} את השבר פי ${m}: ${M(`${F(base[0], base[1])} = ${F(need, N)}`)}. לכן {צובעות|צובעים} ${need} חלקים.</p>${shape === 'pie' ? pie(N, [...Array(need).keys()]) : fbar(N, [...Array(need).keys()])}` });
   }
   return numQ({ sub: 'frac_identify', level: L, vert: { op: 'fid', mode: 'howmany', b: base, N, m, shape: 'pie' }, prompt: `עיגול מחולק ל-${N} חלקים שווים. כמה חלקים צריך לצבוע כדי שיהיה צבוע ${M(F(base[0], base[1]))} מהעיגול?`, unit: 'חלקים', hints: [`{הרחיבי|הרחב} את ${M(F(base[0], base[1]))} כך שהמכנה יהיה ${N}.`, `${M(`${base[1]} ${X} ${m} = ${N}`)}, אז גם המונה כפול ${m}.`], solution: `<p>${M(`${F(base[0], base[1])} = ${F(need, N)}`)} — כפלנו מונה ומכנה ב-${m}.</p>${pie(N, [...Array(need).keys()])}` }, need);
 }
@@ -377,12 +377,12 @@ function fracNumberLine(L) {
   if (L === 2 && chance(0.3)) {
     const [p, q] = pick([[1, 2, 8], [1, 2, 6], [1, 2, 4], [1, 2, 10], [1, 3, 6], [2, 3, 6], [1, 4, 8], [3, 4, 8], [1, 5, 10]].map((x) => x)).slice(0, 2);
     const d2 = pick([q * 2, q * 3].filter((x) => x <= 10)) || q * 2; const t2 = (p * d2) / q;
-    return Q({ sub: 'frac_numberline', level: L, vert: { op: 'nl', mode: 'mark', max: 1, div: d2, tick: t2, eq: [p, q] }, type: 'nl', prompt: `הישר מחולק ל-${d2} חלקים בין 0 ל-1. {לחצי|לחץ} על המקום של ${M(F(p, q))}.`, inter: { max: 1, div: d2 }, answer: { kind: 'nl', tick: t2 }, answerText: `השנתה ה-${t2} (${M(F(t2, d2))})`, hints: [`${M(F(p, q))} = ? חלקים מתוך ${d2}`, `{הרחיבי|הרחב}: ${M(`${F(p, q)} = ${F(t2, d2)}`)}`], solution: `<p>${M(`${F(p, q)} = ${F(t2, d2)}`)}, לכן {סופרות|סופרים} ${t2} קפיצות מ-0.</p>${numberLine({ max: 1, div: d2, mark: t2 })}` });
+    return Q({ sub: 'frac_numberline', level: L, type: 'nl', prompt: `הישר מחולק ל-${d2} חלקים בין 0 ל-1. {לחצי|לחץ} על המקום של ${M(F(p, q))}.`, inter: { max: 1, div: d2 }, answer: { kind: 'nl', tick: t2 }, answerText: `השנתה ה-${t2} (${M(F(t2, d2))})`, hints: [`${M(F(p, q))} = ? חלקים מתוך ${d2}`, `{הרחיבי|הרחב}: ${M(`${F(p, q)} = ${F(t2, d2)}`)}`], solution: `<p>${M(`${F(p, q)} = ${F(t2, d2)}`)}, לכן {סופרות|סופרים} ${t2} קפיצות מ-0.</p>${numberLine({ max: 1, div: d2, mark: t2 })}` });
   }
   const hints = [`בין 0 ל-1 יש ${div} קפיצות שוות — כל קפיצה היא ${M(F(1, div))}.`, max > 1 ? `קודם {מגיעות|מגיעים} לשלם (${w}), ואז {סופרות|סופרים} עוד ${n} קפיצות.` : `{ספרי|ספור} ${n} קפיצות מ-0.`];
   const sol = `<p>כל קפיצה היא ${M(F(1, div))}. ${w ? `מ-${w} ` : 'מ-0 '}{סופרות|סופרים} ${n} קפיצות {ומגיעות|ומגיעים} ל-${M(label)}.</p>${numberLine({ max, div, mark: tick })}`;
-  if (mode === 'mark') return Q({ sub: 'frac_numberline', level: L, vert: { op: 'nl', mode: 'mark', max, div, tick }, type: 'nl', prompt: `{לחצי|לחץ} על ישר המספרים במקום של ${M(label)}.`, inter: { max, div }, answer: { kind: 'nl', tick }, answerText: M(label), hints, solution: sol });
-  return fracQ({ sub: 'frac_numberline', level: L, vert: { op: 'nl', mode: 'read', max, div, tick }, prompt: 'איזה מספר מסומן על ישר המספרים?', visual: numberLine({ max, div, mark: tick }), hints, solution: sol }, tick, div);
+  if (mode === 'mark') return Q({ sub: 'frac_numberline', level: L, type: 'nl', prompt: `{לחצי|לחץ} על ישר המספרים במקום של ${M(label)}.`, inter: { max, div }, answer: { kind: 'nl', tick }, answerText: M(label), hints, solution: sol });
+  return fracQ({ sub: 'frac_numberline', level: L, prompt: 'איזה מספר מסומן על ישר המספרים?', visual: numberLine({ max, div, mark: tick }), hints, solution: sol }, tick, div);
 }
 
 function fracSame(L) {
@@ -633,7 +633,7 @@ function geoLines(L) {
   const nm = { par: 'מקבילות', perp: 'מאונכות', adj: 'סמוכות' }[ask];
   const ex = sh[ask][0];
   const allP = [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]], wrong = shuffle(allP.filter((p) => !sh[ask].some((q) => q[0] === p[0] && q[1] === p[1]))).slice(0, 3);
-  return Q({ sub: 'geo_lines', level: L, vert: { op: 'lines', mode: 'click', pts: sh.pts, right: sh.right, ask, ex, wrong }, type: 'sides', prompt: `{לחצי|לחץ} על שתי צלעות <b>${nm}</b>.`, inter: { pts: sh.pts, right: sh.right }, answer: { kind: 'sides', pairs: sh[ask] }, answerText: sh[ask].map((p) => p.map(sideName).join(' ו-')).join(' או '), hints: [{ par: 'מקבילות — צלעות באותו כיוון שלא נפגשות לעולם.', perp: 'מאונכות — צלעות שנפגשות בזווית ישרה (מסומנת בריבוע קטן).', adj: 'סמוכות — צלעות שיש להן קודקוד (פינה) משותף.' }[ask]], solution: `<p>לדוגמה: ${ex.map(sideName).join(' ו-')}${sh[ask].length > 1 ? ` (יש עוד תשובות נכונות: ${sh[ask].slice(1).map((p) => p.map(sideName).join(' ו-')).join(', ')})` : ''}.</p>${quad({ pts: sh.pts, rightAngles: sh.right, highlight: ex })}` });
+  return Q({ sub: 'geo_lines', level: L, type: 'sides', prompt: `{לחצי|לחץ} על שתי צלעות <b>${nm}</b>.`, inter: { pts: sh.pts, right: sh.right }, answer: { kind: 'sides', pairs: sh[ask] }, answerText: sh[ask].map((p) => p.map(sideName).join(' ו-')).join(' או '), hints: [{ par: 'מקבילות — צלעות באותו כיוון שלא נפגשות לעולם.', perp: 'מאונכות — צלעות שנפגשות בזווית ישרה (מסומנת בריבוע קטן).', adj: 'סמוכות — צלעות שיש להן קודקוד (פינה) משותף.' }[ask]], solution: `<p>לדוגמה: ${ex.map(sideName).join(' ו-')}${sh[ask].length > 1 ? ` (יש עוד תשובות נכונות: ${sh[ask].slice(1).map((p) => p.map(sideName).join(' ו-')).join(', ')})` : ''}.</p>${quad({ pts: sh.pts, rightAngles: sh.right, highlight: ex })}` });
 }
 
 function namesFor(sh) { const c = [0]; if (sh.isRect) c.push(1); if (sh.isSquare) c.push(2); if (sh.isRhombus) c.push(3); return c; }

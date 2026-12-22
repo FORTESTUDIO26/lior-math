@@ -617,3 +617,15 @@ html { scroll-padding-top: 76px; }
 .qcard.simple .qmeta { justify-content: center; }
 .via-steps #qbox .visual { display: none !important; }
 .qcard.simple .nb-box > h4 { display: none; }
+/* v20: ציורי שברים, דף טיוטה */
+.fpics { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 8px 0; }
+.fpic { display: flex; align-items: center; gap: 8px; direction: ltr; }
+.fpic .flabel { min-width: 70px; text-align: center; font-size: 1.05rem; }
+.fpic svg { max-width: 62vw; height: auto; }
+.fcap { margin: 2px 0; font-size: .95rem; text-align: center; color: #000; }
+.fcap .dot { display: inline-block; width: 14px; height: 14px; border: 1.5px solid #000; border-radius: 3px; vertical-align: middle; }
+.padwrap { text-align: center; margin: 10px 0; }
+.pad { margin-top: 8px; }
+.pad canvas { width: 100%; height: 260px; touch-action: none; border-radius: 14px; border: 2px dashed #C7A6F7;
+  background-color: #fff; background-image: linear-gradient(#E4D5FA 1px, transparent 1px), linear-gradient(90deg, #E4D5FA 1px, transparent 1px); background-size: 22px 22px; }
+.pad .btn { margin-top: 6px; }
