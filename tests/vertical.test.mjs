@@ -169,3 +169,16 @@ test('דיאגרמות שלב אחר שלב: תשובת המחברת = תשוב�
   }
   assert.ok(n > 1500, String(n));
 });
+
+test('סדר פעולות שלב אחר שלב: תשובה נכונה ובחירה נכונה', async () => {
+  const { buildOrder } = await import('../js/vertical.js');
+  let n = 0;
+  for (const sub of ['order', 'paren']) for (const L of [1, 2, 3]) for (let i = 0; i < 400; i++) {
+    const q = generate(sub, L); if (!q.vert) continue; n++;
+    const D = buildOrder(q.vert);
+    if (q.vert.first) assert.equal(q.choices[q.answer.correct].replace(/<[^>]+>/g, '').trim(), D.first);
+    else assert.equal(D.answer, q.answer.value, JSON.stringify(q.vert));
+    for (const s of D.steps) { assert.ok(s.say && s.q); if (s.choice) assert.ok(s.choice.c >= 0, JSON.stringify(s.choice)); else { s.inputs.forEach((v) => assert.match(v, /^\d+$/)); assert.ok(!/undefined|NaN/.test(s.say)); } }
+  }
+  assert.ok(n > 1500, String(n));
+});

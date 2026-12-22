@@ -296,7 +296,7 @@ function orderGen(L, paren) {
   if (L >= 2 && chance(0.2)) {
     let w = null; while (!w || (paren !== w.t.some(Array.isArray))) { w = exprWord(L); if (w && !paren && w.t.some(Array.isArray)) w = null; else if (w && paren && !w.t.some(Array.isArray)) w = null; if (w && !evalSteps(w.t)) w = null; }
     const st = evalSteps(w.t); const v = exprVal(w.t);
-    return numQ({ sub, level: L, prompt: w.text, unit: w.unit, hints: [`התרגיל המתאים: ${M(exprStr(w.t))}`, '{זכרי|זכור} את סדר הפעולות: סוגריים, אחר כך כפל וחילוק, ובסוף חיבור וחיסור.'], solution: `<p>{כותבות|כותבים} תרגיל: ${M(exprStr(w.t))}</p>${stepsToSolution(w.t, st)}<p>התשובה: ${fmt(v)} ${w.unit}</p>` }, v);
+    return numQ({ sub, level: L, vert: { op: 'order', t: w.t }, prompt: w.text, unit: w.unit, hints: [`התרגיל המתאים: ${M(exprStr(w.t))}`, '{זכרי|זכור} את סדר הפעולות: סוגריים, אחר כך כפל וחילוק, ובסוף חיבור וחיסור.'], solution: `<p>{כותבות|כותבים} תרגיל: ${M(exprStr(w.t))}</p>${stepsToSolution(w.t, st)}<p>התשובה: ${fmt(v)} ${w.unit}</p>` }, v);
   }
   // שאלת "באיזו פעולה מתחילים"
   if (chance(L === 1 ? 0.2 : 0.12)) {
@@ -309,7 +309,7 @@ function orderGen(L, paren) {
     // מסיחים: פעולות "שכנות" בביטוי המקורי
     const flat = t.flat(3);
     for (let i = 1; i < flat.length - 1; i++) if (isOp(flat[i])) ds.push(M(`${fmt(flat[i - 1])} ${opSym[flat[i]]} ${fmt(flat[i + 1])}`));
-    return mcQ({ sub, level: L, prompt: `בתרגיל ${M(exprStr(t))} — איזה חישוב עושים <b>ראשון</b>?`, fmtChoice: (c) => c, hints: ['קודם מה שבתוך הסוגריים.', 'אחר כך כפל וחילוק — משמאל לימין.', 'בסוף חיבור וחיסור — משמאל לימין.'], solution: `<p>לפי סדר הפעולות {מתחילות|מתחילים} ב-${correct}.</p>${stepsToSolution(t, st)}` }, correct, ds);
+    return mcQ({ sub, level: L, vert: { op: 'order', t, first: 1 }, prompt: `בתרגיל ${M(exprStr(t))} — איזה חישוב עושים <b>ראשון</b>?`, fmtChoice: (c) => c, hints: ['קודם מה שבתוך הסוגריים.', 'אחר כך כפל וחילוק — משמאל לימין.', 'בסוף חיבור וחיסור — משמאל לימין.'], solution: `<p>לפי סדר הפעולות {מתחילות|מתחילים} ב-${correct}.</p>${stepsToSolution(t, st)}` }, correct, ds);
   }
   // הצבת סוגריים (רמה 3)
   if (paren && L === 3 && chance(0.2)) {
@@ -323,7 +323,7 @@ function orderGen(L, paren) {
   const steps = st.map((s) => ({ label: `${M(`${fmt(s.a)} ${opSym[s.op]} ${fmt(s.b)}`)} = ?`, value: s.val }));
   const solution = `<p>סדר הפעולות: <b>סוגריים ← כפל וחילוק (משמאל לימין) ← חיבור וחיסור (משמאל לימין)</b>.</p>${stepsToSolution(t, st)}<p>התשובה: ${M(fmt(v))}</p>`;
   const hints = [paren ? '{התחילי|התחל} במה שבתוך הסוגריים.' : '{חפשי|חפש} קודם כפל או חילוק.', `החישוב הראשון: ${M(`${fmt(st[0].a)} ${opSym[st[0].op]} ${fmt(st[0].b)}`)}.`, 'חיבור וחיסור עושים בסוף, משמאל לימין.'];
-  return numQ({ sub, level: L, prompt: `{פתרי|פתור} לפי סדר הפעולות: ${M(exprStr(t) + ' = ?')}`, hints, solution, steps }, v);
+  return numQ({ sub, level: L, vert: { op: 'order', t }, prompt: `{פתרי|פתור} לפי סדר הפעולות: ${M(exprStr(t) + ' = ?')}`, hints, solution }, v);
 }
 
 // =====================================================================
