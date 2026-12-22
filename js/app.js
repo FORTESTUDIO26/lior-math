@@ -1,5 +1,5 @@
 // אלופי החשבון — אפליקציה ראשית
-import { TOPICS, BONUS, SUBS, makeRound, makeExam, checkAnswer, generate, exprStr, evalSteps } from './gen.js';
+import { TOPICS, BONUS, CHALLENGE, SUBS, makeRound, makeExam, checkAnswer, generate, exprStr, evalSteps } from './gen.js';
 import { LEARN } from './content.js';
 import { M, F, MX, pie, fbar, numberLine, quad, rectFig, barChart, twoLines, sideName } from './visuals.js';
 import { hydrateVert, vertSlot } from './vertical.js';
@@ -13,9 +13,9 @@ const LEVELS = { 1: { name: 'חימום', icon: '🌸' }, 2: { name: 'אימון
 const PRAISE = ['כל הכבוד {N}! {את|אתה} {אלופה|אלוף}! {E}', 'איזה ביצוע מושלם! 🏅', 'וואו, הצלחת! ⭐', '{את|אתה} ממש {משתפרת|משתפר}! 💜', 'עוד צעד קטן בדרך למדליה! 🥇', 'נחיתה מושלמת! ✨'];
 const ENCOURAGE = ['כמעט! {בואי|בוא} ננסה שוב 💕', 'לא נורא, ככה לומדים! 🌸', '{בואי|בוא} נפתור את זה ביחד 💜', 'גם {אלופות|אלופים} {מתאמנות|מתאמנים}! {E}'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
-const TICONS = { tricks: '🪄', mul: '✖️', ops: '➕', frac: '🍕', geo: '📐', chart: '📊' };
+const TICONS = { challenge: '🧩', tricks: '🪄', mul: '✖️', ops: '➕', frac: '🍕', geo: '📐', chart: '📊' };
 const temo = (t) => (cur()?.theme === 'gym' ? t.emoji : TICONS[t.id] || t.emoji);
-const topicOf = (sub) => [...TOPICS, BONUS].find((t) => t.subs.includes(sub));
+const topicOf = (sub) => [...TOPICS, BONUS, CHALLENGE].find((t) => t.subs.includes(sub));
 
 // =================== שמירה ===================
 const KEY = () => stateKey(cur()?.id || 'p1');
@@ -180,6 +180,7 @@ function home() {
   const medals = MEDALS.filter((m) => S.medals[m.id]);
   const cards = [
     ...TOPICS.map((t) => ({ href: `#/topic/${t.id}`, emoji: temo(t), title: t.title, cls: t.cls, sub: `${Math.round(t.subs.reduce((a, s) => a + subProgress(s), 0) / t.subs.length)}%` })),
+    { href: '#/topic/challenge', emoji: '🧩', title: 'שאלות אתגר', cls: 'pink', sub: `שאלות חשיבה · ${Math.round(CHALLENGE.subs.reduce((a, s) => a + subProgress(s), 0) / CHALLENGE.subs.length)}%` },
     { href: '#/topic/tricks', emoji: '🪄', title: 'טריקים', cls: 'lilac', sub: `בונוס · ${BONUS.subs.length} נושאים · ${Math.round(BONUS.subs.reduce((a, s) => a + subProgress(s), 0) / BONUS.subs.length)}%` },
     { href: '#/exam', emoji: '🏆', title: 'מבחן לדוגמה', cls: 'gold', sub: 'בלי הגבלת זמן' },
     { href: '#/review', emoji: '⭐', title: 'התרגילים שכדאי לי לחזק', cls: 'lilac', sub: S.review.length ? `${S.review.length} תרגילים מחכים` : 'עוד אין — מעולה!' },
@@ -236,9 +237,9 @@ function tickCountdown() {
 
 // =================== מסך נושא ===================
 route(/^#\/topic\/(\w+)$/, (tid) => {
-  const t = [...TOPICS, BONUS].find((x) => x.id === tid); if (!t) return go('#/');
+  const t = [...TOPICS, BONUS, CHALLENGE].find((x) => x.id === tid); if (!t) return go('#/');
   app.innerHTML = `${topbar(`${temo(t)} ${t.title}`)}
-  ${t.bonus ? '<p class="intro bonus-note">🪄 <b>פרק בונוס.</b> הטריקים לא חלק מרשימת המורה ולא יופיעו במבחן — הם פשוט עוזרים לחשב מהר ובקלות.</p>' : ''}
+  ${t.note ? `<p class="intro bonus-note">${t.note}</p>` : t.bonus ? '<p class="intro bonus-note">🪄 <b>פרק בונוס.</b> הטריקים לא חלק מרשימת המורה ולא יופיעו במבחן — הם פשוט עוזרים לחשב מהר ובקלות.</p>' : ''}
   <p class="intro">{בחרי|בחר} נושא — ומתחילים לתרגל ✨</p>
   <section class="sublist">${t.subs.map((s, i) => { const st = subStat(s), p = subProgress(s); return `<a class="subcard ${t.cls}" href="#/go/${s}"><span class="sc-num">${i + 1}</span><span class="sc-body"><b>${SUBS[s].title}</b><span class="bar"><i style="width:${p}%"></i></span><small>${mastered(s) ? '🏆 {שולטת|שולט} בנושא!' : st.rounds ? `⭐ הציון הכי טוב: ${st.best}%` : st.learned ? '📖 למדת — אפשר להתאמן' : 'עוד לא התחלת'}</small></span><span class="sc-go">←</span></a>`; }).join('')}</section>`;
 });
@@ -771,7 +772,7 @@ route(/^#\/achievements$/, () => {
     <div class="stat"><span class="stat-ico">{E}</span><b>${S.rounds}</b><small>אימונים</small></div>
   </section>
   <section class="card"><h3>המדליות שלי</h3><div class="medals">${MEDALS.map((m) => `<div class="medal ${S.medals[m.id] ? 'got' : 'locked'}">${medalSVG(m.tone, m.icon, 64)}<b>${m.name}</b><small>${m.desc}</small></div>`).join('')}</div></section>
-  <section class="card"><h3>📒 האימונים שלי</h3>${[...TOPICS, BONUS].map((t) => `<div class="my-topic"><h4>${temo(t)} ${t.title}</h4>${t.subs.map((s) => { const st = subStat(s); return `<a class="my-sub" href="#/sub/${s}"><span>${SUBS[s].title}</span><span class="badges">${st.learned ? '📖' : '<i>📖</i>'}${st.guided ? '💕' : '<i>💕</i>'}${st.rounds ? '🏅' : '<i>🏅</i>'}${mastered(s) ? '🏆' : ''}</span><span class="pct">${st.rounds ? st.best + '%' : '—'}</span></a>`; }).join('')}</div>`).join('')}
+  <section class="card"><h3>📒 האימונים שלי</h3>${[...TOPICS, BONUS, CHALLENGE].map((t) => `<div class="my-topic"><h4>${temo(t)} ${t.title}</h4>${t.subs.map((s) => { const st = subStat(s); return `<a class="my-sub" href="#/sub/${s}"><span>${SUBS[s].title}</span><span class="badges">${st.learned ? '📖' : '<i>📖</i>'}${st.guided ? '💕' : '<i>💕</i>'}${st.rounds ? '🏅' : '<i>🏅</i>'}${mastered(s) ? '🏆' : ''}</span><span class="pct">${st.rounds ? st.best + '%' : '—'}</span></a>`; }).join('')}</div>`).join('')}
   <p class="small">📖 למדתי · 💕 תרגלתי יחד · 🏅 התאמנתי לבד · 🏆 {שולטת|שולט} (80% ומעלה ברמת אימון או מבחן)</p></section>
   <section class="card"><h3>💪 מה כדאי לחזק</h3>${weak.length || S.review.length ? `<ul>${weak.map((s) => `<li><a href="#/sub/${s}">${SUBS[s].title}</a> — בפעם האחרונה: ${subStat(s).last}%</li>`).join('')}${S.review.length ? `<li><a href="#/review">${S.review.length} תרגילים שמורים לחיזוק</a></li>` : ''}</ul>` : '<p>כרגע אין נושא שדורש חיזוק — מעולה! 🌟</p>'}</section>
   <section class="card share-card"><h3>📤 דוח להורים</h3><p>סיכום קצר של ההתקדמות — נשלח רק דרך הוואטסאפ שלך, לאן {שתבחרי|שתבחר}. שום מידע לא נשמר מחוץ למכשיר.</p><a class="btn primary big wa" id="report" href="${reportLink()}" target="_blank" rel="noopener">שליחה בוואטסאפ 💬</a><details class="rep-prev"><summary>מה יישלח?</summary><pre>${reportText().replace(/&/g, '&amp;').replace(/</g, '&lt;')}</pre></details></section>

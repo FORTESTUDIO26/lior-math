@@ -797,6 +797,159 @@ function chartComplete(L) {
 
 
 // =====================================================================
+// =====================================================================
+// 🧩 שאלות אתגר — שאלות חשיבה מקוריות, רק בנושאים של המורה (לא נכנס למבחן)
+// =====================================================================
+function chNumbers(L) {
+  const sub = 'ch_numbers';
+  const kinds = L === 1 ? ['hall', 'hall', 'buy', 'digit'] : L === 2 ? ['hall', 'buy', 'digit', 'paren', 'compare'] : ['paren', 'compare', 'digit', 'buy2', 'hall'];
+  const k = pick(kinds), n = pick(NAMES);
+  if (k === 'hall') {
+    const a = r(2, L === 1 ? 5 : 9), b = r(2, L === 1 ? 5 : 9), c = r(2, L === 1 ? 4 : 8), d = r(2, L === 1 ? 4 : 8);
+    const row = a + b + 1, rows = c + d + 1, res = row * rows;
+    return numQ({ sub, level: L, prompt: `באולם המופעים הכיסאות מסודרים בשורות, ובכל שורה אותו מספר כיסאות. ${n} יושבת באחד הכיסאות: מימינה ${a} כיסאות ומשמאלה ${b} כיסאות. לפניה ${c} שורות ומאחוריה ${d} שורות. כמה כיסאות יש באולם?`, unit: 'כיסאות',
+      hints: [`כמה כיסאות בשורה של ${n}? אל {תשכחי|תשכח} את הכיסא שלה!`, `כמה שורות יש? גם השורה שלה נחשבת.`, '{כפלי|כפול}: כיסאות בשורה × מספר השורות.'],
+      steps: [{ label: `כיסאות בשורה: ${M(`${a} + ${b} + 1`)} = ?`, value: row }, { label: `שורות: ${M(`${c} + ${d} + 1`)} = ?`, value: rows }, { label: `${M(`${row} ${X} ${rows}`)} = ?`, value: res }],
+      solution: `<p>בשורה: ${a} + ${b} + הכיסא של ${n} = ${row} כיסאות.</p><p>שורות: ${c} + ${d} + השורה שלה = ${rows} שורות.</p>${lines([`${row} ${X} ${rows} = ${res}`])}<p>💡 הטעות הנפוצה: לשכוח את הכיסא ואת השורה של ${n} עצמה.</p>` }, res);
+  }
+  if (k === 'buy' || k === 'buy2') {
+    const price = k === 'buy' ? pick([6, 7, 8, 9, 12, 15]) : pick([14, 16, 18, 24, 25, 35]), have = price * r(4, k === 'buy' ? 9 : 15) + r(1, price - 1);
+    const cnt = Math.floor(have / price), left = have - cnt * price;
+    const askLeft = k === 'buy2' && chance(0.5);
+    return numQ({ sub, level: L, prompt: `סרט התעמלות עולה ${price} ₪. ל${n} יש ${have} ₪. ${askLeft ? 'היא קנתה כמה שיותר סרטים. כמה שקלים נשארו לה?' : 'כמה סרטים היא יכולה לקנות לכל היותר?'}`, unit: askLeft ? '₪' : 'סרטים',
+      hints: [`{חלקי|חלק}: ${M(`${have} ${D} ${price}`)}.`, askLeft ? 'השארית — זה הכסף שנשאר.' : 'השארית לא מספיקה לעוד סרט — לא מעגלים למעלה!'],
+      solution: `${lines([`${have} ${D} ${price} = ${cnt} (שארית ${left})`])}<p>${askLeft ? `אחרי ${cnt} סרטים נשארו <b>${left}</b> ₪.` : `אפשר לקנות <b>${cnt}</b> סרטים. ה-${left} ₪ שנשארו לא מספיקים לעוד סרט.`}</p>` }, askLeft ? left : cnt);
+  }
+  if (k === 'digit') {
+    // ספרה חסרה בכפל: a?b × m = תוצאה
+    let a, m, pos;
+    do { a = L === 1 ? r(12, 49) : L === 2 ? r(21, 99) : r(102, 499); m = r(3, 9); pos = r(0, String(a).length - 1); } while (String(a)[pos] === '0' && pos === 0);
+    const s = String(a), dgt = Number(s[pos]), shown = s.slice(0, pos) + '?' + s.slice(pos + 1), res = a * m;
+    return numQ({ sub, level: L, prompt: `איזו ספרה מסתתרת מאחורי ה-? ${M(`${shown} ${X} ${m} = ${fmt(res)}`)}`,
+      hints: [`{נסי|נסה} לחשב ${M(`${fmt(res)} ${D} ${m}`)} — חילוק הוא הפעולה ההפוכה לכפל.`, '{בדקי|בדוק} את התשובה בכפל.'],
+      solution: `<p>חילוק הופך את הכפל:</p>${lines([`${fmt(res)} ${D} ${m} = ${a}`])}<p>לכן הספרה החסרה היא <b>${dgt}</b>. בדיקה: ${M(`${a} ${X} ${m} = ${fmt(res)}`)} ✔</p>` }, dgt);
+  }
+  if (k === 'paren') {
+    const a = r(2, 9), b = r(2, 9), c = r(2, 9);
+    const forms = [
+      { e: `(${a} + ${b}) ${X} ${c}`, v: (a + b) * c }, { e: `${a} + (${b} ${X} ${c})`, v: a + b * c },
+    ];
+    const want = forms[0].v; if (forms[1].v === want) throw new Error('same');
+    const opts = [`(${a} + ${b}) ${X} ${c}`, `${a} + (${b} ${X} ${c})`, `${a} + ${b} ${X} ${c}`];
+    return mcQ({ sub, level: L, prompt: `איפה {שמה|שם} את הסוגריים כדי שהתוצאה תהיה <b>${want}</b>?`, fmtChoice: (c) => M(c),
+      hints: ['בלי סוגריים — כפל לפני חיבור.', `{חשבי|חשוב} כל אפשרות {ובדקי|ובדוק} מתי יוצא ${want}.`],
+      solution: `<p>${M(`${a} + ${b} ${X} ${c} = ${a + b * c}`)} (כפל קודם)</p><p>${M(`(${a} + ${b}) ${X} ${c} = ${a + b} ${X} ${c} = ${want}`)} ✔</p><p>הסוגריים אומרים: את זה {עושות|עושים} קודם!</p>` }, opts[0], [opts[1], opts[2]]);
+  }
+  // compare: בלי לחשב — בכמה גדול?
+  const a = r(12, L === 3 ? 99 : 40), m = r(L === 3 ? 11 : 3, L === 3 ? 25 : 9), up = chance(0.5);
+  const b = up ? a + 1 : a - 1;
+  return numQ({ sub, level: L, prompt: `בלי לחשב עד הסוף: בכמה ${M(`${b} ${X} ${m}`)} ${up ? 'גדול' : 'קטן'} מ-${M(`${a} ${X} ${m}`)}?`,
+    hints: [`${M(`${b} ${X} ${m}`)} זה ${m} פעמים ${b}. כמה פעמים ${up ? 'יותר' : 'פחות'} מ-${a}?`, `ב-${b} יש ${up ? 'אחד יותר' : 'אחד פחות'} מאשר ב-${a} — וזה חוזר ${m} פעמים.`],
+    solution: `<p>${M(`${b} ${X} ${m}`)} = ${m} פעמים ${b}. בכל פעם ${up ? 'יש 1 יותר' : 'יש 1 פחות'} מ-${a}, ויש ${m} פעמים — לכן ההפרש הוא <b>${m}</b>.</p>${lines([`${a} ${X} ${m} = ${a * m}`, `${b} ${X} ${m} = ${b * m}`])}<p>זה חוק הפילוג בפעולה! 🪄</p>` }, m);
+}
+
+function chFracs(L) {
+  const sub = 'ch_fracs';
+  const kinds = L === 1 ? ['together', 'missing', 'between'] : L === 2 ? ['together', 'missing', 'myth', 'ribbon', 'between'] : ['ribbon', 'myth', 'missing', 'together', 'between'];
+  const k = pick(kinds), n = pick(NAMES), n2 = pick(NAMES.filter((x) => x !== n));
+  if (k === 'together') {
+    // יחד אכלו (חצי / שלושה רבעים / שלם) — אחת אכלה x, כמה השנייה?
+    const [tp, tq] = L === 1 ? pick([[1, 2], [1, 1]]) : pick([[1, 2], [3, 4], [2, 3], [1, 1]]);
+    const d = pick([tq * 2, tq * 4, tq * 3].filter((x) => x <= 12)); const T = (tp * d) / tq, a = r(1, T - 1);
+    const total = tq === 1 ? 'פיצה שלמה' : `${M(F(tp, tq))} פיצה`;
+    return fracQ({ sub, level: L, prompt: `${n} ו${n2} אכלו יחד ${total}. ${n} אכלה ${M(F(a, d))} מהפיצה. איזה חלק מהפיצה אכלה ${n2}?`,
+      hints: [`{כתבי|כתוב} את ${tq === 1 ? 'השלם' : M(F(tp, tq))} בחלקים של ${d}: ${tq === 1 ? M(`1 = ${F(d, d)}`) : M(`${F(tp, tq)} = ${F('?', d)}`)}`, `{חסרי|חסר}: כמה חסר ל-${M(F(a, d))} כדי להגיע ל-${M(F(T, d))}?`],
+      solution: `<p>${tq === 1 ? 'פיצה שלמה' : M(F(tp, tq))} = ${M(F(T, d))}.</p>${lines([`${F(T, d)} ${MI} ${F(a, d)} = ${F(T - a, d)}`])}<p>💡 צריך קודם "לתרגם" את הכמות שאכלו יחד לחלקים של ${d}.</p>` }, T - a, d);
+  }
+  if (k === 'missing') {
+    // לאיזה שבר חסר פחות כדי להגיע לשלם?
+    let a, b, c, d; do { b = r(3, L === 1 ? 8 : 12); d = r(3, L === 1 ? 8 : 12); a = b - 1; c = d - 1; if (L >= 2 && chance(0.5)) { a = b - r(1, 2); c = d - r(1, 2); } } while (b === d || a < 1 || c < 1 || a * d === c * b || (b - a) * d === (d - c) * b);
+    const A = F(a, b), C = F(c, d), bigger = a * d > c * b ? A : C;
+    return mcQ({ sub, level: L, prompt: `איזה שבר גדול יותר? ${M(A)} או ${M(C)} <small>(רמז: {חשבי|חשוב} כמה חסר לכל אחד מהם כדי להגיע לשלם)</small>`, fmtChoice: (x) => (x === 'שווים' ? x : M(x)),
+      hints: [`ל-${M(A)} חסר ${M(F(b - a, b))} עד השלם, ול-${M(C)} חסר ${M(F(d - c, d))}.`, 'למי שחסר <b>פחות</b> — הוא הגדול יותר. חלקים קטנים יותר = חסר פחות.'],
+      solution: `<p>ל-${M(A)} חסר ${M(F(b - a, b))}, ול-${M(C)} חסר ${M(F(d - c, d))}.</p><p>השבר שחסר לו פחות קרוב יותר לשלם — לכן ${M(bigger)} גדול יותר.</p>` }, bigger, [bigger === A ? C : A, 'שווים']);
+  }
+  if (k === 'between') {
+    const d = pick(L === 1 ? [4, 5, 6, 8] : [6, 8, 10, 12]), lo = r(1, d - 3), hi = lo + r(2, Math.min(3, d - 1 - lo));
+    const mid = r(lo + 1, hi - 1);
+    const wrong = [F(lo, d), F(hi + 1 <= d ? hi + 1 : d, d), F(d, lo)].filter((x) => x !== F(mid, d));
+    return mcQ({ sub, level: L, prompt: `איזה שבר נמצא <b>בין</b> ${M(F(lo, d))} ל-${M(F(hi, d))}?`, fmtChoice: (x) => M(x),
+      hints: ['כל השברים עם אותו מכנה — {השווי|השווה} רק את המונים.', `צריך מונה שגדול מ-${lo} וקטן מ-${hi}.`],
+      solution: `<p>המכנה שווה (${d}), אז {מחפשות|מחפשים} מונה בין ${lo} ל-${hi}: ${M(F(mid, d))} ✔</p>${numberLine({ max: 1, div: d, mark: mid })}` }, F(mid, d), wrong);
+  }
+  if (k === 'myth') {
+    // "המספרים גדולים יותר — השבר גדול יותר?" נכון / לא נכון
+    const pairs = [[1, 2, 2, 6], [2, 3, 3, 9], [1, 3, 2, 8], [3, 4, 4, 8], [1, 2, 3, 10], [2, 5, 3, 10], [1, 4, 2, 10], [2, 3, 4, 8], [1, 4, 3, 8], [1, 3, 3, 6], [2, 5, 3, 6], [1, 2, 4, 6], [1, 3, 4, 9], [1, 2, 3, 6], [1, 4, 3, 12]];
+    const [a, b, c, d] = pick(pairs), big = c * b > a * d, eq = c * b === a * d;
+    const ans = big ? 'נכון' : 'לא נכון';
+    return mcQ({ sub, level: L, prompt: `${n} אמרה: "ב-${M(F(c, d))} גם המונה וגם המכנה גדולים יותר מאשר ב-${M(F(a, b))}, אז ${M(F(c, d))} גדול יותר." האם ${n} צודקת?`, fmtChoice: (x) => x,
+      hints: ['{הרחיבי|הרחב} את שני השברים למכנה משותף, ואז {השווי|השווה}.', `מכנה משותף ל-${b} ול-${d}: ${lcm(b, d)}.`],
+      solution: `<p>${M(`${F(a, b)} = ${F((a * lcm(b, d)) / b, lcm(b, d))}`)} ו-${M(`${F(c, d)} = ${F((c * lcm(b, d)) / d, lcm(b, d))}`)}.</p><p>${eq ? 'הם <b>שווים</b>' : big ? `${M(F(c, d))} באמת גדול יותר` : `${M(F(c, d))} דווקא <b>קטן</b> יותר`} — לכן ${n} ${big ? 'צודקת' : '<b>לא</b> צודקת'}.</p><p>💡 מספרים גדולים בשבר לא אומרים שהשבר גדול!</p>` }, ans, [big ? 'לא נכון' : 'נכון']);
+  }
+  // ribbon: מסרט שלם גזרו חלק, ואחר כך עוד חלק — כמה נשאר?
+  const [d1, d2] = pick(L === 2 ? [[4, 8], [2, 4], [2, 8], [3, 6]] : [[4, 8], [3, 6], [2, 6], [4, 12], [3, 12], [2, 10]]);
+  const a = r(1, d1 - 1), Lc = lcm(d1, d2); let b; do { b = r(1, d2 - 1); } while (a * (Lc / d1) + b * (Lc / d2) >= Lc);
+  const used = a * (Lc / d1) + b * (Lc / d2);
+  return fracQ({ sub, level: L, prompt: `${n} קיבלה סרט התעמלות שלם. לקישוט הראשון היא גזרה ${M(F(a, d1))} מהסרט, ולקישוט השני עוד ${M(F(b, d2))} מהסרט. איזה חלק מהסרט נשאר?`,
+    hints: ['קודם {חשבי|חשוב} כמה גזרה בסך הכול.', `מכנה משותף: ${Lc}.`, `ואז {חסרי|חסר} מהשלם: ${M(`1 = ${F(Lc, Lc)}`)}.`],
+    steps: [{ label: 'מכנה משותף = ?', value: Lc }, { label: `גזרה בסך הכול: ? חלקים מתוך ${Lc}`, value: used }, { label: `נשאר: ? חלקים מתוך ${Lc}`, value: Lc - used }],
+    solution: `${lines([`${F(a, d1)} + ${F(b, d2)} = ${F(a * (Lc / d1), Lc)} + ${F(b * (Lc / d2), Lc)} = ${F(used, Lc)}`, `1 ${MI} ${F(used, Lc)} = ${F(Lc, Lc)} ${MI} ${F(used, Lc)} = ${F(Lc - used, Lc)}`])}${fbar(Lc, [...Array(used).keys()], { width: 240, height: 36 })}<p>החלקים הלבנים — זה מה שנשאר.</p>` }, Lc - used, Lc);
+}
+
+function chGeo(L) {
+  const sub = 'ch_geo';
+  const kinds = L === 1 ? ['side', 'side', 'sqArea', 'chart'] : L === 2 ? ['side', 'sqArea', 'samePerim', 'chart', 'areaPerim'] : ['areaPerim', 'samePerim', 'chart', 'sqArea', 'fence'];
+  const k = pick(kinds), n = pick(NAMES);
+  if (k === 'side') {
+    const a = r(2, L === 1 ? 9 : 15), b = r(2, L === 1 ? 9 : 15); if (a === b) throw new Error('sq');
+    const P = 2 * (a + b);
+    return numQ({ sub, level: L, prompt: `היקף של מלבן הוא ${P} ס״מ. אורך צלע אחת שלו ${a} ס״מ. מה אורך הצלע הסמוכה לה?`, unit: 'ס״מ', visual: rectFig(a, b, { labelW: `${a} ס״מ`, labelH: '?' }),
+      hints: ['במלבן יש שתי צלעות ארוכות ושתי קצרות, והן שוות בזוגות.', `${M(`${P} ${D} 2`)} = אורך + רוחב.`],
+      solution: `${lines([`${P} ${D} 2 = ${P / 2}`, `${P / 2} ${MI} ${a} = ${b}`])}<p>חצי היקף = צלע אחת + הצלע הסמוכה לה. לכן הצלע היא <b>${b}</b> ס״מ.</p>` }, b);
+  }
+  if (k === 'sqArea') {
+    const s = r(2, L === 1 ? 9 : 12), P = 4 * s;
+    return numQ({ sub, level: L, prompt: `היקף של ריבוע הוא ${P} ס״מ. מה השטח שלו?`, unit: 'סמ״ר',
+      hints: ['בריבוע כל 4 הצלעות שוות.', `${M(`${P} ${D} 4`)} = אורך צלע. ואז שטח = צלע × צלע.`],
+      steps: [{ label: `אורך צלע: ${M(`${P} ${D} 4`)} = ?`, value: s }, { label: `שטח: ${M(`${s} ${X} ${s}`)} = ?`, value: s * s }],
+      solution: `${lines([`${P} ${D} 4 = ${s}`, `${s} ${X} ${s} = ${s * s}`])}<p>השטח: <b>${s * s}</b> סמ״ר. 💡 קודם {מוצאות|מוצאים} את הצלע מההיקף, ורק אז {מחשבות|מחשבים} שטח.</p>` }, s * s);
+  }
+  if (k === 'samePerim') {
+    // שני מלבנים עם אותו היקף — למי שטח גדול יותר?
+    const half = r(8, L === 2 ? 12 : 16); let a = r(1, half - 1), c = r(1, half - 1); if (a > half / 2) a = half - a; if (c > half / 2) c = half - c; if (a === c) throw new Error('same');
+    const b = half - a, d = half - c, A1 = a * b, A2 = c * d, ask = pick(['area', 'perim']);
+    const R1 = `מלבן א׳ (${a} על ${b})`, R2 = `מלבן ב׳ (${c} על ${d})`;
+    const ans = ask === 'perim' ? 'ההיקפים שווים' : A1 > A2 ? R1 : R2;
+    return mcQ({ sub, level: L, prompt: `מלבן א׳ הוא ${a} ס״מ על ${b} ס״מ. מלבן ב׳ הוא ${c} ס״מ על ${d} ס״מ. ${ask === 'perim' ? 'לאיזה מלבן היקף גדול יותר?' : 'לאיזה מלבן שטח גדול יותר?'}`, fmtChoice: (x) => x,
+      hints: ['{חשבי|חשוב} לכל מלבן היקף ושטח.', 'היקף = מסביב. שטח = כמה משבצות בפנים.'],
+      solution: `<p>היקף א׳: ${M(`2 ${X} (${a} + ${b}) = ${2 * half}`)}, היקף ב׳: ${M(`2 ${X} (${c} + ${d}) = ${2 * half}`)} — <b>שווים!</b></p><p>שטח א׳: ${M(`${a} ${X} ${b} = ${A1}`)}, שטח ב׳: ${M(`${c} ${X} ${d} = ${A2}`)}.</p><p>💡 היקף שווה לא אומר שטח שווה! ככל שהמלבן "מרובע" יותר — השטח גדול יותר.</p>` }, ans, [R1, R2, 'ההיקפים שווים', 'השטחים שווים'].filter((x) => x !== ans));
+  }
+  if (k === 'areaPerim') {
+    const a = r(3, 12), b = r(3, 12); if (a === b) throw new Error('sq');
+    const A = a * b;
+    return numQ({ sub, level: L, prompt: `שטח של מלבן הוא ${A} סמ״ר. אורך צלע אחת שלו ${a} ס״מ. מה ההיקף של המלבן?`, unit: 'ס״מ',
+      hints: [`שטח = אורך × רוחב. אז ${M(`${A} ${D} ${a}`)} = הצלע השנייה.`, 'ואז היקף = 2 × (אורך + רוחב).'],
+      steps: [{ label: `הצלע השנייה: ${M(`${A} ${D} ${a}`)} = ?`, value: b }, { label: `היקף: ${M(`2 ${X} (${a} + ${b})`)} = ?`, value: 2 * (a + b) }],
+      solution: `${lines([`${A} ${D} ${a} = ${b}`, `2 ${X} (${a} + ${b}) = ${2 * (a + b)}`])}<p>ההיקף: <b>${2 * (a + b)}</b> ס״מ.</p>` }, 2 * (a + b));
+  }
+  if (k === 'fence') {
+    const a = r(4, 12), b = r(4, 12), gap = pick([1, 2]); if (a % gap || b % gap) throw new Error('gap');
+    const P = 2 * (a + b), posts = P / gap;
+    return numQ({ sub, level: L, prompt: `גינה בצורת מלבן היא ${a} מטר על ${b} מטר. מסביב לגינה מציבים עמודים לגדר: עמוד בכל פינה, וכל ${gap === 1 ? 'מטר' : '2 מטר'} עמוד. כמה עמודים צריך?`, unit: 'עמודים',
+      hints: ['{חשבי|חשוב} קודם את ההיקף.', `סביב צורה סגורה — מספר העמודים שווה למספר הרווחים: ${M(`${P} ${D} ${gap}`)}.`],
+      solution: `<p>היקף: ${M(`2 ${X} (${a} + ${b}) = ${P}`)} מטר.</p><p>בצורה סגורה (מסביב) — כל רווח מתחיל בעמוד, ולכן עמודים = רווחים: ${M(`${P} ${D} ${gap} = ${posts}`)}.</p><p>💡 ב<b>קו ישר</b> צריך עמוד אחד יותר מהרווחים, אבל <b>מסביב</b> — אותו מספר.</p>` }, posts);
+  }
+  // chart: "פי 2" / "בכמה יותר" נכון או לא
+  const cats = ['כדור', 'חישוק', 'סרט', 'אלות'], step = pick([2, 5]);
+  const vals = cats.map(() => r(1, 8) * step), i = r(0, 3); let j = r(0, 3); if (i === j) j = (i + 1) % 4;
+  const twice = chance(0.5); if (twice) vals[i] = vals[j] * 2; if (vals[i] > 10 * step) throw new Error('tall');
+  const max = Math.ceil(Math.max(...vals) / step + 1) * step, right = vals[i] === 2 * vals[j];
+  return mcQ({ sub, level: L, prompt: `בדיאגרמה: כמה מתעמלות בחרו בכל מכשיר. ${n} אמרה: "את ה${cats[i]} בחרו פי 2 יותר מתעמלות מאשר את ה${cats[j]}." האם היא צודקת?`, visual: barChart({ title: 'המכשיר האהוב', yLabel: 'מתעמלות', cats, values: vals, step, max }), fmtChoice: (x) => x,
+    hints: ['{קראי|קרא} את שני הערכים מהדיאגרמה.', `פי 2 = כפול 2. האם ${cats[j]} × 2 = ${cats[i]}?`],
+    solution: `<p>${cats[i]}: ${vals[i]}, ${cats[j]}: ${vals[j]}. ${M(`${vals[j]} ${X} 2 = ${vals[j] * 2}`)} — ${right ? 'שווה, לכן היא <b>צודקת</b>.' : `לא ${vals[i]}, לכן היא <b>לא</b> צודקת.`}</p>` }, right ? 'נכון' : 'לא נכון', [right ? 'לא נכון' : 'נכון']);
+}
+
+// =====================================================================
 // בונוס: טריקים 🪄 (לא חלק מרשימת המורה — לא נכנס למבחן ולמדליות)
 // =====================================================================
 function trickMul(L) {
@@ -904,13 +1057,17 @@ export const SUBS = {
   geo_area_perim: { title: 'שטח והיקף', gen: geoAreaPerim },
   chart_read: { title: 'קריאת דיאגרמה', gen: chartRead },
   chart_complete: { title: 'השלמת נתונים חסרים', gen: chartComplete },
+  ch_numbers: { title: 'אתגר: מספרים וכפל', gen: chNumbers },
+  ch_fracs: { title: 'אתגר: שברים', gen: chFracs },
+  ch_geo: { title: 'אתגר: שטח, היקף ודיאגרמות', gen: chGeo },
   trick_mul: { title: 'טריקים בכפל', gen: trickMul },
   trick_check: { title: 'בדיקה וסימני חלוקה', gen: trickCheck },
   trick_round: { title: 'עיגול ותיקון', gen: trickRound },
 };
 // בונוס — לא נכנס למבחן, להתקדמות הכללית ולמדליות
 export const BONUS = { id: 'tricks', title: 'טריקים', emoji: '🪄', cls: 'lilac', subs: ['trick_mul', 'trick_check', 'trick_round'], bonus: true };
-for (const t of [...TOPICS, BONUS]) for (const s of t.subs) SUBS[s].topic = t.id;
+export const CHALLENGE = { id: 'challenge', title: 'שאלות אתגר', emoji: '🧩', cls: 'pink', subs: ['ch_numbers', 'ch_fracs', 'ch_geo'], bonus: true, note: '🧩 <b>שאלות חשיבה.</b> כאן לא רק {מחשבות|מחשבים} — {חושבות|חושבים} איך לפתור. כל השאלות על החומר שלומדים, עם רמז ופתרון.' };
+for (const t of [...TOPICS, BONUS, CHALLENGE]) for (const s of t.subs) SUBS[s].topic = t.id;
 
 export function generate(sub, level) {
   for (let i = 0; i < 30; i++) {
