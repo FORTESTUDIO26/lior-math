@@ -555,3 +555,5 @@ html { scroll-padding-top: 76px; }
 .oboard .oline.cur { background: var(--lilacL); border-radius: 12px; padding: 4px; }
 .oboard .ohl { background: #FFD6E8; border-bottom: 3px solid #FF4F9A; border-radius: 6px; padding: 0 3px; }
 .oboard .osub { font-size: 1.15rem; }
+/* תרגילים ארוכים (תחום המיליון) — שלא ייחתכו בטלפון */
+.vq .m.big { font-size: clamp(1.15rem, 6.2vw, 1.9rem); white-space: nowrap; max-width: 100%; display: inline-block; }
