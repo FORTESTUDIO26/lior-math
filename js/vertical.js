@@ -35,7 +35,7 @@ function buildMul(a, b) {
   const allA = A.map((_, p) => [R.a, col(p)]), allB = B.map((_, p) => [R.b, col(p)]);
   sh.step({ title: 'מסדרים את התרגיל', eq: `${a} ${X} ${b}`, focus: [...allA, ...allB], cols: [col(0)],
     say: 'אחדות מתחת לאחדות. {מתחילות|מתחילים} תמיד מימין.', q: 'אחדות מתחת לאחדות. {מתחילות|מתחילים} מימין.',
-    ask: '{קראי|קרא} איך מסדרים את התרגיל, ואז {לחצי|לחץ} "הבנתי, ממשיכים".',
+    ask: 'אחדות מתחת לאחדות. {מתחילות|מתחילים} מימין.',
     text: `{כותבות|כותבים} את ${a} למעלה ואת ${b} מתחתיו — <b>אחדות מתחת לאחדות</b> (העמודה הימנית). ${two ? `כי ${b} הוא מספר דו-ספרתי, נכפול פעמיים: קודם בספרת האחדות (${B[0]}), אחר כך בספרת העשרות (${B[1]}), ובסוף נחבר.` : `{כופלות|כופלים} את ${B[0]} בכל ספרה של ${a}, אחת אחרי השנייה.`} {מתחילות|מתחילים} תמיד <b>מימין</b> — מספרת האחדות.` });
   const pass = (m, mi, row, carryRow, shift, title) => {
     let carry = 0;
@@ -66,7 +66,7 @@ function buildMul(a, b) {
   const z = sh.step({ title: `כפל בספרת העשרות (${B[1]})`, eq: `${B[1]} ${X} 10 = ${B[1] * 10}`, say: `עכשיו {כופלות|כופלים} ב-${B[1]} של העשרות. קודם {כותבות|כותבים} 0 בצד ימין.`, q: `עכשיו {כופלות|כופלים} ב-${B[1]} של העשרות. מה {כותבות|כותבים} קודם בצד ימין?`, focus: [[R.b, col(1)]], cols: [col(0)],
     ask: `עכשיו {כופלות|כופלים} ב-${B[1]} שבעמודת העשרות. מה {כותבות|כותבים} במקום האחדות בשורה החדשה?`,
     text: `עכשיו {כופלות|כופלים} בספרה ${B[1]} — אבל היא בעמודת העשרות, כלומר היא בעצם <b>${B[1] * 10}</b>. לכן {פותחות|פותחים} שורה חדשה ו{כותבות|כותבים} קודם <b>0</b> בעמודת האחדות. המספרים הקטנים מהכפל הקודם כבר לא שייכים לכאן — הם נעשים חיוורים.` });
-  sh.put(R.p2, col(0), 0, z, { cls: 'zero' });
+  sh.put(R.p2, col(0), 0, z, { cls: 'zero', input: false });
   for (let p = 0; p < W; p++) { const cl = sh.cells[R.c1 + ',' + col(p)]; if (cl) cl.fade = z; }
   pass(B[1], 1, R.p2, R.c2, 1, `כפל בספרת העשרות (${B[1]})`);
   sh.steps[sh.steps.length - 1].text += ` גמרנו את השורה השנייה: ${a} ${X} ${B[1] * 10} = ${p2}.`;
@@ -141,23 +141,29 @@ function buildSub(a, b) {
       let j = p + 1; while (cur[j] === 0) j++;
       const oldJ = cur[j], oldP = cur[p];
       if (j === p + 1) {
-        const s = sh.step({ title: 'פריטה', eq: `${cur[p]} < ${bot}`, focus: [[1, col(p)], [2, col(p)], [1, col(j)]], cols: [col(p), col(j)], ask: `אי אפשר לחסר ${bot} מ-${cur[p]} — צריך לפרוט! {כתבי|כתוב} למעלה את הספרות החדשות.`, text: '' });
-        cur[j]--; mark(j, s); cur[p] += 10; mark(p, s);
-        sh.steps[s].text = `אי אפשר לחסר ${bot} מ-${oldP}, לכן {פורטות|פורטים}: {לוקחות|לוקחים} 1 מעמודת ${placeName(j)} — ${oldJ} הופך ל-${cur[j]} ({מוחקות|מוחקים} {וכותבות|וכותבים} למעלה), ובעמודת ${placeName(p)} יש עכשיו ${cur[p]}.`;
-        sh.steps[s].say = `${oldP} קטן מ-${bot} — אי אפשר! {לוקחות|לוקחים} 1 מהשכן משמאל: ${oldJ} ← ${cur[j]}, ו-${oldP} ← ${cur[p]}.`;
-        sh.steps[s].q = `${oldP} קטן מ-${bot} — {פרטי|פרוט}!`;
-        sh.steps[s].qh = `{כתבי|כתוב} למעלה: כמה נשאר ב-${oldJ} אחרי שלקחנו 1, וכמה יש עכשיו בעמודה (10 + ${oldP}).`;
-        sh.steps[s].phase = [0, 1];
+        // פריטה בשני צעדים קטנים — משבצת אחת בכל צעד
+        const sa = sh.step({ title: 'פריטה — לוקחים 1 מהשכן', eq: `${oldJ} − 1 = ${oldJ - 1}`, focus: [[1, col(p)], [2, col(p)], [1, col(j)]], cols: [col(j)], ask: '', text: '' });
+        cur[j]--; mark(j, sa);
+        Object.assign(sh.steps[sa], { phase: [0, 1], q: E(`${oldJ} − 1 = ?`), qh: `${oldP} קטן מ-${bot}, אז {לוקחות|לוקחים} 1 מהשכן משמאל. {כתבי|כתוב} מעל ה-${oldJ} כמה נשאר בו.`,
+          ask: `${oldP} קטן מ-${bot} — {לוקחות|לוקחים} 1 מה-${oldJ}. כמה נשאר בו?`,
+          say: `${oldP} קטן מ-${bot}, אז {לוקחות|לוקחים} 1 מהשכן: ${E(`${oldJ} − 1 = ${cur[j]}`)}.`,
+          text: `אי אפשר לחסר ${bot} מ-${oldP}, לכן {פורטות|פורטים}: {לוקחות|לוקחים} 1 מעמודת ${placeName(j)} — ${oldJ} הופך ל-${cur[j]} ({מוחקות|מוחקים} {וכותבות|וכותבים} למעלה).` });
+        const sb = sh.step({ title: 'פריטה — העמודה מקבלת 10', eq: `10 + ${oldP} = ${oldP + 10}`, focus: [[1, col(p)], [2, col(p)]], cols: [col(p)], ask: '', text: '' });
+        cur[p] += 10; mark(p, sb);
+        Object.assign(sh.steps[sb], { phase: 1, q: E(`10 + ${oldP} = ?`), qh: `ה-1 שלקחנו שווה 10 בעמודה הזאת. {כתבי|כתוב} מעל ה-${oldP} כמה יש עכשיו.`,
+          ask: `העמודה קיבלה 10. כמה זה 10 + ${oldP}?`,
+          say: `ה-1 שלקחנו הוא 10 בעמודה הזאת: ${E(`10 + ${oldP} = ${cur[p]}`)}.`,
+          text: `בעמודת ${placeName(p)} יש עכשיו ${E(`10 + ${oldP} = ${cur[p]}`)}.` });
       } else {
         // פריטה דרך אפסים — שלושה צעדים קטנים
         const s1 = sh.step({ title: 'פריטה — הולכים שמאלה', eq: `${oldP} < ${bot}`, focus: [[1, col(p)], [2, col(p)], [1, col(j)]], cols: [col(p), col(j)], ask: '', text: '' });
         cur[j]--; mark(j, s1);
-        Object.assign(sh.steps[s1], { phase: [0, 1], ask: `השכן הוא 0 — {לכי|לך} שמאלה עד ${oldJ} {וקחי|וקח} ממנו 1.`, q: `${oldP} קטן מ-${bot}, והשכן הוא 0!`, qh: `{לכי|לך} שמאלה עד הספרה הראשונה שאינה 0 — ${oldJ}. כמה נשאר בה אחרי שלוקחים 1?`,
+        Object.assign(sh.steps[s1], { phase: [0, 1], ask: `השכן הוא 0 — {לכי|לך} שמאלה עד ${oldJ} {וקחי|וקח} ממנו 1.`, q: E(`${oldJ} − 1 = ?`), qh: `${oldP} קטן מ-${bot}, והשכן הוא 0 — {לכי|לך} שמאלה עד ${oldJ} {וקחי|וקח} ממנו 1. {כתבי|כתוב} מעליו כמה נשאר.`,
           say: `${oldP} קטן מ-${bot} — אי אפשר! השכנים משמאל הם 0, ואין מהם מה לקחת. {הולכות|הולכים} שמאלה עד ${oldJ}: ${oldJ} ← ${cur[j]}.`,
           text: `אי אפשר לחסר ${bot} מ-${oldP}, והעמודות שמשמאל הן 0 — {הולכות|הולכים} שמאלה עד ${oldJ} ו{לוקחות|לוקחים} ממנו 1: ${oldJ} הופך ל-${cur[j]}.` });
         const s2 = sh.step({ title: 'פריטה — האפסים', eq: '0 → 9', focus: [...Array(j - p - 1)].map((_, k) => [1, col(p + 1 + k)]), cols: [...Array(j - p - 1)].map((_, k) => col(p + 1 + k)), ask: '', text: '' });
         for (let m = j - 1; m > p; m--) { cur[m] = 9; mark(m, s2); }
-        Object.assign(sh.steps[s2], { phase: 1, ask: 'כל 0 בדרך הופך ל-9. {כתבי|כתוב} 9 מעל כל 0.', q: 'מה קורה לכל 0 בדרך?', qh: 'כל 0 מקבל 10 ומעביר 1 הלאה — {כתבי|כתוב} מעליו את מה שנשאר.',
+        Object.assign(sh.steps[s2], { phase: 1, ask: 'כל 0 בדרך הופך ל-9. {כתבי|כתוב} 9 מעל כל 0.', q: 'כל 0 בדרך הופך ל-9', qh: '{כתבי|כתוב} 9 מעל כל 0 (הוא מקבל 10 ומעביר 1 הלאה).',
           say: `כל 0 בדרך מקבל 10 ומעביר 1 הלאה — אז הוא הופך ל-<b>9</b>.`, text: 'כל 0 בדרך הופך ל-9.' });
         const s3 = sh.step({ title: 'פריטה — העמודה שלנו', eq: `10 + ${oldP}`, focus: [[1, col(p)]], cols: [col(p)], ask: '', text: '' });
         cur[p] += 10; mark(p, s3);
@@ -315,10 +321,13 @@ function renderGrid(sh, shown, st) {
     const key = r + ',' + c;
     if (focus.has(key)) cls.push('focus');
     let inner = main ? `<span class="d">${main}</span>` : '';
+    const oldVals = cl && sh.rowCls[r] && sh.rowCls[r].includes('borrow') ? cl.main.filter((v) => v.s >= 0 && v.s <= shown).map((v) => v.v) : [];
+    const prevV = inputs.has(key) ? oldVals[oldVals.length - 1] : oldVals.length > 1 ? oldVals[oldVals.length - 2] : null;
+    if (prevV != null && !st.scratch) { cls.push('hasold'); if (!inputs.has(key)) inner = `<s class="oldv">${prevV}</s>` + inner; }
     if (inputs.has(key)) {
       const id = inputs.get(key); cls.push('inputcell');
       if (st.errs && st.errs.has(String(id))) cls.push('err');
-      inner = `<input class="nci" inputmode="numeric" maxlength="2" data-i="${id}" value="${st.vals?.[id] ?? ''}" aria-label="ספרה בעמודת ${placeName(sh.place(c) ?? 0)}">`;
+      inner = `<input class="nci" inputmode="numeric" maxlength="2" data-i="${id}" value="${st.vals?.[id] ?? ''}" aria-label="ספרה בעמודת ${placeName(sh.place(c) ?? 0)}">${prevV != null && !st.scratch ? `<s class="oldv">${prevV}</s>` : ''}`;
     }
     if (small) inner += `<span class="sm">${small}</span>`;
     if (inputs.has(key + 's')) { const id = inputs.get(key + 's'); cls.push('inputcell'); inner += `<input class="nci sm-in ${st.errs && st.errs.has(String(id)) ? 'err' : ''}" inputmode="numeric" maxlength="1" data-i="${id}" value="${st.vals?.[id] ?? ''}" aria-label="שארית קטנה">`; }
@@ -351,6 +360,11 @@ export function mountVert(slot, hooks = {}) {
   const st = { shown: mode === 'full' ? N - 1 : -1, solving: mode === 'solve', vals: {}, errs: null, msg: '', tries: 0, scratch: mode === 'scratch' };
   const say = (x) => x.say || x.text, ask = (x) => x.q || x.ask;
   const draw = () => {
+    // בפתרון עצמאי: שלב שאין בו מה לכתוב עובר לבד
+    if (st.solving && !st.scratch) {
+      while (st.shown < N - 1 && !sh.steps[st.shown + 1].inputs.length) st.shown++;
+      if (st.shown >= N - 1) { st.solving = false; st.msg = 'פתרת לבד את כל התרגיל! 🏅'; st.msgCls = 'good'; setTimeout(() => slot.dispatchEvent(new CustomEvent('vert-solved', { bubbles: true, detail: { answer: ANS } })), 0); }
+    }
     const solveK = st.solving && st.shown < N - 1 ? st.shown + 1 : null;
     let h = `<div class="nb-wrap">${renderGrid(sh, st.shown, { solveK, scratch: st.scratch, vals: st.vals, errs: st.errs })}</div>`;
     if (st.scratch) h += `<p class="vhint">✏️ דף טיוטה — אפשר לכתוב כאן ספרות. בודקים רק את התשובה למעלה.</p>`;
@@ -367,7 +381,7 @@ export function mountVert(slot, hooks = {}) {
       h += `<div class="vbub ${solveK !== null ? 'solving' : ''} ${st.msgCls || ''}" aria-live="polite">${bub}${st.msg ? `<div class="vmsg2">${st.msg}</div>` : ''}</div>`;
       if (solveK !== null) {
         const x = sh.steps[solveK];
-        h += `<div class="vbtns">${x.inputs.length ? '' : '<button class="btn primary" data-a="check">הבנתי ▶</button>'}<button class="btn soft sm" data-a="help">💡 עזרה</button>${x.table ? `<button class="btn soft sm" data-a="table">🔢 {חפשי|חפש} בלוח הכפל</button>` : ''}<button class="btn ghost sm" data-a="stopsolve">👀 רק להסתכל</button></div>`;
+        h += `<div class="vbtns">${x.inputs.length ? '' : '<button class="btn primary" data-a="check">ממשיכים ▶</button>'}<button class="btn soft sm" data-a="help">💡 עזרה</button>${x.table ? `<button class="btn soft sm" data-a="table">🔢 {חפשי|חפש} בלוח הכפל</button>` : ''}<button class="btn ghost sm" data-a="stopsolve">👀 רק להסתכל</button></div>`;
       } else {
         h += `<div class="vbtns main">${st.shown >= 0 ? '<button class="btn ghost" data-a="prev" aria-label="שלב קודם">◀</button>' : ''}
           ${done ? '<button class="btn soft" data-a="reset">↺ עוד פעם</button>' : '<button class="btn primary big" data-a="next">הבא ▶</button>'}
@@ -436,6 +450,9 @@ export function buildDist({ a, b, s }) {
   parts.forEach((p, i) => {
     const z = String(p).length - 1, d = p / 10 ** z;
     const trick = z > 0 ? (s === 'b' ? `${m} × ${d} = ${m * d}, {ומוסיפות|ומוסיפים} ${'0'.repeat(z)} ← ${fmtN(prods[i])}` : `${d} × ${m} = ${d * m}, {ומוסיפות|ומוסיפים} ${'0'.repeat(z)} ← ${fmtN(prods[i])}`) : '';
+    const tr = z > 0 && d > 1;
+    if (tr) { steps.push({ title: 'כופלים', eq: `${s === 'b' ? `${m} × ${d}` : `${d} × ${m}`} = ${d * m} → ${ex(p)} = ${prods[i]}`, inputs: [String(d * m), String(prods[i])], phase: 1, part: i, trick: { d, dm: d * m, z },
+      say: `${E(`${s === 'b' ? `${m} × ${d}` : `${d} × ${m}`} = ${d * m}`)}, {ומוסיפות|ומוסיפים} ${'0'.repeat(z)} בסוף: ${E(`${ex(p)} = ${fmtN(prods[i])}`)}.`, q: `${ex(p)} = ?`, qh: `קודם ${E(s === 'b' ? `${m} × ${d}` : `${d} × ${m}`)}, ואז {מוסיפות|מוסיפים} ${'0'.repeat(z)} בסוף.`, table: d <= 10 && m <= 10 ? m : 0 }); return; }
     steps.push({ title: 'כופלים', eq: `${ex(p)} = ${prods[i]}`, inputs: [String(prods[i])], phase: 1, part: i,
       say: z > 0 ? (d === 1 ? `טריק: כפול ${p}? {מוסיפות|מוסיפים} ${'0'.repeat(z)} בסוף ← ${fmtN(prods[i])}` : `טריק: ${trick}`) : `${ex(p)} = ${prods[i]}.`, q: `${ex(p)} = ?`, qh: z > 0 ? (d === 1 ? `טריק: כפול ${p}? {הוסיפי|הוסף} ${'0'.repeat(z)} בסוף.` : `טריק: {כפלי|כפול} ${s === 'b' ? `${m} × ${d}` : `${d} × ${m}`} {והוסיפי|והוסף} ${'0'.repeat(z)} בסוף.`) : '', table: z === 0 && m <= 10 ? m : (s !== 'b' && m <= 10 ? m : 0) });
   });
@@ -462,7 +479,9 @@ function mountDist(slot, spec, mode) {
       h += `<div class="dbar" dir="ltr">${D.parts.map((p, i) => `<div class="dblk c${i} ${solveK === i + 1 ? 'focus' : ''}" style="flex:${Math.max(p, D.n / 5)}"><small>${sh >= 0 ? D.ex(p) : '?'}</small><b>${sh >= i + 1 ? fmtN(D.prods[i]) : ''}</b></div>`).join('')}</div>`;
       h += `<div class="dline" dir="ltr"><span>=</span> ${D.parts.map((p, i) => `<span class="dpar c${i}">(${spec.s === 'b' ? `${D.m} × ${val(0, i, p, k0)}` : `${val(0, i, p, k0)} × ${D.m}`})</span>`).join(' + ')}</div>`;
     }
-    if (reach >= 1) h += `<div class="dline" dir="ltr"><span>=</span> ${D.parts.map((_, i) => (reach >= i + 1 ? `<span class="c${i}t">${val(i + 1, 0, fmtN(D.prods[i]), k0)}</span>` : '<span class="dq">?</span>')).join(' + ')}</div>`;
+    D.parts.forEach((p, i) => { const t = D.steps[i + 1].trick; if (!t || reach < i + 1) return;
+      h += `<div class="dline dtrick c${i}t ${solveK === i + 1 ? 'cur' : ''}" dir="ltr"><span class="dpar c${i}">${spec.s === 'b' ? `${D.m} × ${t.d}` : `${t.d} × ${D.m}`} = ${val(i + 1, 0, t.dm, k0)}</span><span class="darr">→</span><span class="dpar c${i}">${D.ex(p)} = ${val(i + 1, 1, fmtN(D.prods[i]), k0)}</span></div>`; });
+    if (reach >= 1) h += `<div class="dline" dir="ltr"><span>=</span> ${D.parts.map((p, i) => (reach >= i + 1 ? `<span class="c${i}t dslot">${D.steps[i + 1].trick && solveK === i + 1 ? '<span class="dq">?</span>' : val(i + 1, 0, fmtN(D.prods[i]), k0)}${solveK === i + 1 && !D.steps[i + 1].trick ? `<small class="dlab">${D.ex(p)}</small>` : ''}</span>` : '<span class="dq">?</span>')).join(' + ')}</div>`;
     if (reach >= N - 1) h += `<div class="dline fin" dir="ltr"><span>=</span> ${val(N - 1, 0, fmtN(D.res), k0)}</div>`;
     return h + '</div>';
   };
@@ -624,7 +643,7 @@ function mountStepper(slot, mode, M) {
       const done = st.shown >= N - 1, cur = M.steps[solveK !== null ? solveK : st.shown];
       if (M.strip) h += `<div class="vcycle" dir="rtl">${M.strip.map((c, i) => `<span class="${cur && cur.phase === i ? 'on' : ''}">${c}</span>`).join('')}</div>`;
       let bub;
-      if (solveK !== null) { const x = M.steps[solveK]; bub = `<div class="vq"><span>${x.q}</span></div><small>${x.qh || '{כתבי|כתוב} במשבצות המסומנות'}</small>${x.choice ? `<div class="vchoices">${x.choice.opts.map((o, i) => `<button class="btn soft vch ${st.bad === i ? 'bad' : ''}" data-pick="${i}">${o}</button>`).join('')}</div>` : ''}`; }
+      if (solveK !== null) { const x = M.steps[solveK]; bub = `<div class="vq"><span>${x.q}</span></div><small>${x.qh || '{כתבי|כתוב} במשבצות המסומנות'}</small>${x.choice ? `<div class="vchoices">${x.choice.opts.map((o, i) => `<button class="btn soft vch ${st.bad === i ? 'bad' : ''}"${/[\u0590-\u05FF]/.test(o) ? '' : ' dir="ltr"'} data-pick="${i}">${o}</button>`).join('')}</div>` : ''}`; }
       else if (st.shown < 0) bub = `<div class="vq"><span>איך פותרים? {לחצי|לחץ} <b>הבא</b> 👇</span></div>`;
       else bub = `<div class="vsay">${M.steps[st.shown].say}</div>`;
       h += `<div class="vbub ${solveK !== null ? 'solving' : ''} ${st.msgCls || ''}" aria-live="polite">${bub}${st.msg ? `<div class="vmsg2">${st.msg}</div>` : ''}</div>`;
