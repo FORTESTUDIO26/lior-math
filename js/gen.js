@@ -757,20 +757,22 @@ function chartRead(L) {
   const readHint = `{מצאי|מצא} את העמודה, {ועקבי|ועקוב} בעזרת האצבע מראש העמודה אל ציר המספרים.`;
   const solTable = `<p>הנתונים בדיאגרמה:</p><ul>${c.cats.map((x, t) => `<li>${x}: ${c.values[t]}</li>`).join('')}</ul>`;
   const base = { sub: 'chart_read', level: L, visual: vis };
-  if (k === 'val') return numQ({ ...base, prompt: `כמה ${c.who} ${c.inq(c.cats[i])}?`, hints: [readHint, `כל קו בציר שווה ${c.step}.`], solution: `<p>ראש העמודה של "${c.cats[i]}" מגיע ל-${vi}.</p>` }, vi);
+  const cs = { title: c.title, y: c.y, cats: c.cats, values: c.values, step: c.step, max: c.max };
+  const V = (kk) => ({ op: 'chart', c: cs, k: kk, i, j });
+  if (k === 'val') return numQ({ ...base, vert: V('val'), prompt: `כמה ${c.who} ${c.inq(c.cats[i])}?`, hints: [readHint, `כל קו בציר שווה ${c.step}.`], solution: `<p>ראש העמודה של "${c.cats[i]}" מגיע ל-${vi}.</p>` }, vi);
   if (k === 'max' || k === 'min') {
     const v = k === 'max' ? Math.max(...c.values) : Math.min(...c.values); const idx = c.values.indexOf(v);
-    return mcQ({ ...base, prompt: k === 'max' ? 'לאיזו עמודה יש את הנתון <b>הגדול ביותר</b>?' : 'לאיזו עמודה יש את הנתון <b>הקטן ביותר</b>?', fmtChoice: (x) => x, hints: [k === 'max' ? '{חפשי|חפש} את העמודה הגבוהה ביותר.' : '{חפשי|חפש} את העמודה הנמוכה ביותר.'], solution: `<p>העמודה של "${c.cats[idx]}" ${k === 'max' ? 'הגבוהה' : 'הנמוכה'} ביותר (${v}).</p>`, nChoices: c.cats.length - 1 }, c.cats[idx], c.cats.filter((_, t) => t !== idx));
+    return mcQ({ ...base, vert: V(k), prompt: k === 'max' ? 'לאיזו עמודה יש את הנתון <b>הגדול ביותר</b>?' : 'לאיזו עמודה יש את הנתון <b>הקטן ביותר</b>?', fmtChoice: (x) => x, hints: [k === 'max' ? '{חפשי|חפש} את העמודה הגבוהה ביותר.' : '{חפשי|חפש} את העמודה הנמוכה ביותר.'], solution: `<p>העמודה של "${c.cats[idx]}" ${k === 'max' ? 'הגבוהה' : 'הנמוכה'} ביותר (${v}).</p>`, nChoices: c.cats.length - 1 }, c.cats[idx], c.cats.filter((_, t) => t !== idx));
   }
   if (k === 'diff' || k === 'more') {
     const [a, b] = vi > vj ? [i, j] : [j, i];
-    return numQ({ ...base, prompt: k === 'diff' ? `מה ההפרש בין ${c.cats[a]} לבין ${c.cats[b]}?` : `בכמה ${c.who} יותר ${c.inq(c.cats[a])} מאשר ${c.inq(c.cats[b])}?`, hints: [readHint, 'הפרש / "בכמה יותר" — {מחסרות|מחסרים}: הגדול פחות הקטן.'], solution: `${lines([`${c.values[a]} ${MI} ${c.values[b]} = ${c.values[a] - c.values[b]}`])}` }, c.values[a] - c.values[b]);
+    return numQ({ ...base, vert: V(k), prompt: k === 'diff' ? `מה ההפרש בין ${c.cats[a]} לבין ${c.cats[b]}?` : `בכמה ${c.who} יותר ${c.inq(c.cats[a])} מאשר ${c.inq(c.cats[b])}?`, hints: [readHint, 'הפרש / "בכמה יותר" — {מחסרות|מחסרים}: הגדול פחות הקטן.'], solution: `${lines([`${c.values[a]} ${MI} ${c.values[b]} = ${c.values[a] - c.values[b]}`])}` }, c.values[a] - c.values[b]);
   }
-  if (k === 'sum') { const s = c.values.reduce((x, y) => x + y, 0); return numQ({ ...base, prompt: `כמה ${c.who} יש בסך הכול (בכל העמודות יחד)?`, hints: ['{קראי|קרא} את הערך של כל עמודה.', '{חברי|חבר} את כל הערכים.'], solution: `${solTable}${lines([c.values.join(' + ') + ' = ' + s])}` }, s); }
-  if (k === 'two') return numQ({ ...base, prompt: `כמה ${c.who} ${c.inq(c.cats[i])} ו${c.inq(c.cats[j])} יחד?`, hints: [readHint, '{חברי|חבר} את שני הערכים.'], solution: lines([`${vi} + ${vj} = ${vi + vj}`]) }, vi + vj);
+  if (k === 'sum') { const s = c.values.reduce((x, y) => x + y, 0); return numQ({ ...base, vert: V('sum'), prompt: `כמה ${c.who} יש בסך הכול (בכל העמודות יחד)?`, hints: ['{קראי|קרא} את הערך של כל עמודה.', '{חברי|חבר} את כל הערכים.'], solution: `${solTable}${lines([c.values.join(' + ') + ' = ' + s])}` }, s); }
+  if (k === 'two') return numQ({ ...base, vert: V('two'), prompt: `כמה ${c.who} ${c.inq(c.cats[i])} ו${c.inq(c.cats[j])} יחד?`, hints: [readHint, '{חברי|חבר} את שני הערכים.'], solution: lines([`${vi} + ${vj} = ${vi + vj}`]) }, vi + vj);
   // diff2: ההפרש בין הגדול לקטן
   const mx = Math.max(...c.values), mn = Math.min(...c.values);
-  return numQ({ ...base, prompt: 'מה ההפרש בין הנתון הגדול ביותר לנתון הקטן ביותר?', hints: ['{מצאי|מצא} את העמודה הגבוהה ביותר ואת הנמוכה ביותר.', '{חסרי|חסר}: גדול פחות קטן.'], solution: lines([`${mx} ${MI} ${mn} = ${mx - mn}`]) }, mx - mn);
+  return numQ({ ...base, vert: V('diff2'), prompt: 'מה ההפרש בין הנתון הגדול ביותר לנתון הקטן ביותר?', hints: ['{מצאי|מצא} את העמודה הגבוהה ביותר ואת הנמוכה ביותר.', '{חסרי|חסר}: גדול פחות קטן.'], solution: lines([`${mx} ${MI} ${mn} = ${mx - mn}`]) }, mx - mn);
 }
 function chartComplete(L) {
   let c, miss, info, val, tries = 0;
@@ -781,14 +783,15 @@ function chartComplete(L) {
     const kind = L === 1 ? pick(['more', 'less']) : pick(['total', 'more', 'less', 'total']);
     let ref = r(0, c.cats.length - 1); if (ref === miss) ref = (ref + 1) % c.cats.length;
     const d = val - c.values[ref];
-    if (kind === 'total') { info = { t: `בסך הכול יש ${total} ${c.who}.`, sol: `${lines([`${others.join(' + ')} = ${total - val}`, `${total} ${MI} ${total - val} = ${val}`])}`, hint: ['{חברי|חבר} את כל העמודות {שאת|שאתה} רואה.', `{חסרי|חסר} את הסכום מ-${total}.`] }; break; }
-    if (kind === 'more' && d > 0) { info = { t: `${c.inq(c.cats[miss])} יש ${d} ${c.who} <b>יותר</b> מאשר ${c.inq(c.cats[ref])}.`, sol: lines([`${c.values[ref]} + ${d} = ${val}`]), hint: [`{קראי|קרא} כמה ${c.inq(c.cats[ref])}: ${c.values[ref]}.`, `{הוסיפי|הוסף} ${d}.`] }; break; }
-    if (kind === 'less' && d < 0) { info = { t: `${c.inq(c.cats[miss])} יש ${-d} ${c.who} <b>פחות</b> מאשר ${c.inq(c.cats[ref])}.`, sol: lines([`${c.values[ref]} ${MI} ${-d} = ${val}`]), hint: [`{קראי|קרא} כמה ${c.inq(c.cats[ref])}: ${c.values[ref]}.`, `{חסרי|חסר} ${-d}.`] }; break; }
+    if (kind === 'total') { info = { v: { k: 'total', total }, t: `בסך הכול יש ${total} ${c.who}.`, sol: `${lines([`${others.join(' + ')} = ${total - val}`, `${total} ${MI} ${total - val} = ${val}`])}`, hint: ['{חברי|חבר} את כל העמודות {שאת|שאתה} רואה.', `{חסרי|חסר} את הסכום מ-${total}.`] }; break; }
+    if (kind === 'more' && d > 0) { info = { v: { k: 'cmore', ref, d }, t: `${c.inq(c.cats[miss])} יש ${d} ${c.who} <b>יותר</b> מאשר ${c.inq(c.cats[ref])}.`, sol: lines([`${c.values[ref]} + ${d} = ${val}`]), hint: [`{קראי|קרא} כמה ${c.inq(c.cats[ref])}: ${c.values[ref]}.`, `{הוסיפי|הוסף} ${d}.`] }; break; }
+    if (kind === 'less' && d < 0) { info = { v: { k: 'cless', ref, d: -d }, t: `${c.inq(c.cats[miss])} יש ${-d} ${c.who} <b>פחות</b> מאשר ${c.inq(c.cats[ref])}.`, sol: lines([`${c.values[ref]} ${MI} ${-d} = ${val}`]), hint: [`{קראי|קרא} כמה ${c.inq(c.cats[ref])}: ${c.values[ref]}.`, `{חסרי|חסר} ${-d}.`] }; break; }
   }
   const chartArgs = { title: c.title, yLabel: c.y, cats: c.cats, values: c.values, step: c.step, max: c.max, missing: miss };
   const solution = `${info.sol}<p>הנתון החסר: ${val}.</p>${barChart({ ...chartArgs, missing: -1 })}`;
-  if (chance(0.5)) return Q({ sub: 'chart_complete', level: L, type: 'bar', prompt: `העמודה של "${c.cats[miss]}" חסרה. ${info.t}<br>{לחצי|לחץ} בתוך המסגרת המקווקוות כדי לצייר את העמודה בגובה הנכון.`, inter: chartArgs, answer: { kind: 'bar', value: val }, answerText: `${val}`, hints: info.hint, solution });
-  return numQ({ sub: 'chart_complete', level: L, prompt: `העמודה של "${c.cats[miss]}" חסרה. ${info.t} כמה ${c.who} ${c.inq(c.cats[miss])}?`, visual: barChart(chartArgs), hints: info.hint, solution }, val);
+  const vert = { op: 'chart', c: { title: c.title, y: c.y, cats: c.cats, values: c.values, step: c.step, max: c.max, miss }, ...info.v };
+  if (chance(0.5)) return Q({ sub: 'chart_complete', level: L, vert, type: 'bar', prompt: `העמודה של "${c.cats[miss]}" חסרה. ${info.t}<br>{לחצי|לחץ} בתוך המסגרת המקווקוות כדי לצייר את העמודה בגובה הנכון.`, inter: chartArgs, answer: { kind: 'bar', value: val }, answerText: `${val}`, hints: info.hint, solution });
+  return numQ({ sub: 'chart_complete', level: L, vert, prompt: `העמודה של "${c.cats[miss]}" חסרה. ${info.t} כמה ${c.who} ${c.inq(c.cats[miss])}?`, visual: barChart(chartArgs), hints: info.hint, solution }, val);
 }
 
 

@@ -4,7 +4,7 @@
 const PLACE_AB = ['א', 'ע', 'מ', 'א״ל', 'ע״א', 'מ״א', 'מ״ל'];
 const PLACES = ['האחדות', 'העשרות', 'המאות', 'האלפים', 'עשרות האלפים', 'מאות האלפים', 'המיליונים'];
 const digitsR = (n) => String(n).split('').reverse().map(Number); // ספרות מימין לשמאל
-import { quad } from './visuals.js';
+import { quad, barChart } from './visuals.js';
 const X = '×', MI = '−';
 
 class Sheet {
@@ -251,7 +251,7 @@ export function buildVert(spec) {
   if (op === 'mul') return buildMul(a, b);
   if (op === 'add') return buildAdd(a, b);
   if (op === 'sub') return buildSub(a, b);
-  if (op === 'rect' || op === 'quad') { const D = op === 'rect' ? buildRect(spec) : buildQuad(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: (x.inputs || []).map((v) => ({ v })) })) }, answer: D.answer }; }
+  if (op === 'rect' || op === 'quad' || op === 'chart') { const D = op === 'rect' ? buildRect(spec) : op === 'chart' ? buildChart(spec) : buildQuad(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: (x.inputs || []).map((v) => ({ v })) })) }, answer: D.answer }; }
   if (op === 'frac') { const D = buildFrac(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: x.inputs.map((v) => ({ v })) })) }, answer: { w: D.rw, n: D.rn, d: D.d } }; }
   if (op === 'dist') { const D = buildDist(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: x.inputs.map((v) => ({ v })) })) }, answer: D.res }; }
   if (op === 'ldiv') return fin(buildLongDiv(a, b));
@@ -262,7 +262,7 @@ const CYCLE = ['➗ מחלקים', '✖️ כופלים', '➖ מחסרים', '�
 // הערך שמוצג במשבצת בשלב s
 export function cellText(cl, s, layer = 'main') { let t = ''; for (const v of cl[layer]) if (v.s <= s) t = v.v; return t; }
 export function readRow(sheet, r, s = Infinity) { let out = ''; for (let c = 0; c < sheet.cols; c++) { const cl = sheet.cells[r + ',' + c]; const t = cl ? cellText(cl, s) : ''; if (/^\d+$/.test(t)) out += t; } return out; }
-export const vertSlot = (spec, mode = 'full') => `<div class="vert-slot" data-mode="${mode}" data-vert='${JSON.stringify(spec)}'></div>`;
+export const vertSlot = (spec, mode = 'full') => `<div class="vert-slot" data-mode="${mode}" data-vert='${JSON.stringify(spec).replace(/'/g, '&#39;')}'></div>`;
 
 // =====================================================================
 // ממשק (דפדפן בלבד)
@@ -327,6 +327,7 @@ export function mountVert(slot, hooks = {}) {
   if (spec.op === 'frac') return mountFrac(slot, spec, mode);
   if (spec.op === 'rect') return mountRect(slot, spec, mode);
   if (spec.op === 'quad') return mountQuad(slot, spec, mode);
+  if (spec.op === 'chart') return mountChart(slot, spec, mode);
   const { sheet: sh, answer: ANS } = buildVert(spec);
   const N = sh.steps.length;
   const st = { shown: mode === 'full' ? N - 1 : -1, solving: mode === 'solve', vals: {}, errs: null, msg: '', tries: 0, scratch: mode === 'scratch' };
@@ -780,6 +781,72 @@ function mountQuad(slot, spec, mode) {
         const v = (i, value) => (solveK === k ? val(i, String(value).length) : `<b class="dv">${value}</b>`);
         if (s.choice) { if (k !== solveK) h += `<div class="dline gline" dir="rtl">${s.line}</div>`; return; }
         h += `<div class="dline ${k === solveK ? 'cur' : ''}" dir="rtl">${s.tpl(v)}</div>`;
+      });
+      return h + '</div>';
+    },
+  });
+}
+
+// ---------------- דיאגרמות: שלב אחר שלב ----------------
+// spec: { op: 'chart', c: {title, y, cats, values, step, max, miss?}, k, i, j, ref, d, total }
+export function buildChart(spec) {
+  const { c, k } = spec, V = c.values, C = c.cats, steps = [];
+  const S = (o) => { o.inputs = (o.inputs || []).map(String); o.focus = o.focus || []; o.read = o.read || []; steps.push(o); return o; };
+  const axis = () => S({ phase: 0, inputs: [c.step], tpl: (v) => `כל קו בציר שווה ${v(0, c.step)}`, axis: true, q: 'בכמה עולה כל קו בציר?', qh: `{הסתכלי|הסתכל} על המספרים בצד: 0, ${c.step}, ${2 * c.step}…`, say: `{מסתכלות|מסתכלים} קודם על הציר: כל קו שווה <b>${c.step}</b>.` });
+  const read = (t) => S({ phase: 1, inputs: [V[t]], focus: [t], read: [t], tpl: (v) => `${C[t]}: ${v(0, V[t])}`, q: `כמה ב"${C[t]}"?`, qh: '{עקבי|עקוב} באצבע מראש העמודה ישר אל הציר.', say: `ראש העמודה של "${C[t]}" מגיע ל-<b>${V[t]}</b>.` });
+  const E2 = (h) => E(h);
+  let ans;
+  const others = C.map((_, t) => t).filter((t) => t !== c.miss);
+  if (k === 'max' || k === 'min') {
+    const v = k === 'max' ? Math.max(...V) : Math.min(...V), idx = V.indexOf(v); ans = C[idx];
+    S({ phase: 1, inputs: [], choice: { opts: C, c: idx }, focus: [idx], read: [idx], line: `${k === 'max' ? '⬆️ הכי גבוהה' : '⬇️ הכי נמוכה'}: <b>${C[idx]}</b>`, q: k === 'max' ? 'איזו עמודה הכי גבוהה?' : 'איזו עמודה הכי נמוכה?', qh: k === 'max' ? 'הנתון הגדול ביותר = העמודה הגבוהה ביותר.' : 'הנתון הקטן ביותר = העמודה הנמוכה ביותר.', say: `העמודה של "${C[idx]}" ${k === 'max' ? 'הכי גבוהה' : 'הכי נמוכה'} — היא מגיעה ל-${v}.` });
+  } else if (k === 'val') { axis(); read(spec.i); ans = V[spec.i]; }
+  else if (k === 'diff' || k === 'more' || k === 'two') {
+    let [a, b] = [spec.i, spec.j]; if (k !== 'two' && V[a] < V[b]) [a, b] = [b, a];
+    axis(); read(a); read(b);
+    const plus = k === 'two'; ans = plus ? V[a] + V[b] : V[a] - V[b];
+    S({ phase: 2, inputs: [ans], focus: [a, b], tpl: (v) => E2(`${V[a]} ${plus ? '+' : '−'} ${V[b]} = ${v(0, ans)}`), q: plus ? 'יחד' : 'ההפרש', qh: plus ? '"יחד" = {מחברות|מחברים}.' : '"הפרש" / "בכמה יותר" = {מחסרות|מחסרים}: הגדול פחות הקטן.', say: `${plus ? '"יחד" — {מחברות|מחברים}' : 'הפרש — {מחסרות|מחסרים}'}: ${E2(`${V[a]} ${plus ? '+' : '−'} ${V[b]} = ${ans}`)}.` });
+  } else if (k === 'diff2') {
+    const mx = Math.max(...V), mn = Math.min(...V), a = V.indexOf(mx), b = V.indexOf(mn); ans = mx - mn;
+    axis();
+    S({ phase: 1, inputs: [mx], focus: [a], read: [a], tpl: (v) => `הכי גבוהה (${C[a]}): ${v(0, mx)}`, q: 'הנתון הגדול ביותר', qh: '{מצאי|מצא} את העמודה הגבוהה ביותר {וקראי|וקרא} אותה.', say: `הכי גבוהה: "${C[a]}" — <b>${mx}</b>.` });
+    S({ phase: 1, inputs: [mn], focus: [b], read: [b], tpl: (v) => `הכי נמוכה (${C[b]}): ${v(0, mn)}`, q: 'הנתון הקטן ביותר', qh: '{מצאי|מצא} את העמודה הנמוכה ביותר.', say: `הכי נמוכה: "${C[b]}" — <b>${mn}</b>.` });
+    S({ phase: 2, inputs: [ans], focus: [a, b], tpl: (v) => E2(`${mx} − ${mn} = ${v(0, ans)}`), q: 'ההפרש', qh: 'הגדול פחות הקטן.', say: `ההפרש: ${E2(`${mx} − ${mn} = ${ans}`)}.` });
+  } else if (k === 'sum' || k === 'total') {
+    const idx = k === 'sum' ? C.map((_, t) => t) : others, s = idx.reduce((t, x) => t + V[x], 0);
+    axis();
+    S({ phase: 1, inputs: idx.map((t) => V[t]), focus: idx, read: idx, multi: true, tpl: (v) => idx.map((t, n) => `<span class="cread">${C[t]}: ${v(n, V[t])}</span>`).join(''), q: k === 'sum' ? 'קוראות את כל העמודות' : 'קוראות את העמודות שרואים', qh: '{כתבי|כתוב} ליד כל שם את הגובה של העמודה שלו.', say: `{קוראות|קוראים} כל עמודה: ${idx.map((t) => `${C[t]} ${V[t]}`).join(', ')}.` });
+    S({ phase: 2, inputs: [s], focus: idx, tpl: (v) => E2(`${idx.map((t) => V[t]).join(' + ')} = ${v(0, s)}`), q: k === 'sum' ? 'בסך הכול' : 'כמה ביחד בעמודות שרואים?', qh: '{חברי|חבר} את כל המספרים. אפשר שניים-שניים.', say: `{מחברות|מחברים}: ${E2(`${idx.map((t) => V[t]).join(' + ')} = ${s}`)}.` });
+    if (k === 'sum') ans = s;
+    else { ans = V[c.miss]; S({ phase: 2, inputs: [ans], focus: [c.miss], read: [c.miss], tpl: (v) => E2(`${spec.total} − ${s} = ${v(0, ans)}`), q: 'מה חסר?', qh: `בסך הכול ${spec.total}. מה חסר ל-${s}? ${E2(`${spec.total} − ${s}`)}`, say: `מה שחסר זו העמודה החסרה: ${E2(`${spec.total} − ${s} = ${ans}`)}.` }); }
+  }
+  if (spec.k === 'cmore' || spec.k === 'cless') {
+    const r0 = spec.ref, d = spec.d; ans = V[c.miss];
+    axis(); read(r0);
+    const plus = spec.k === 'cmore';
+    S({ phase: 2, inputs: [ans], focus: [c.miss], read: [c.miss], tpl: (v) => E2(`${V[r0]} ${plus ? '+' : '−'} ${d} = ${v(0, ans)}`), q: plus ? `${d} יותר` : `${d} פחות`, qh: plus ? '"יותר" = {מוסיפות|מוסיפים}.' : '"פחות" = {מחסרות|מחסרים}.', say: `${plus ? '"יותר" — {מוסיפות|מוסיפים}' : '"פחות" — {מחסרות|מחסרים}'}: ${E2(`${V[r0]} ${plus ? '+' : '−'} ${d} = ${ans}`)}.` });
+  }
+  if (c.miss !== undefined && c.miss >= 0) steps[steps.length - 1].say += ` העמודה של "${C[c.miss]}" בגובה <b>${ans}</b> 📊`;
+  steps[steps.length - 1].say += ' 🎉';
+  steps.forEach((s) => { s.text = s.say; s.ask = s.q + ' ' + s.qh; });
+  return { steps, answer: ans };
+}
+function mountChart(slot, spec, mode) {
+  const D = buildChart(spec), c = spec.c;
+  mountStepper(slot, mode, {
+    steps: D.steps, answer: typeof D.answer === 'string' ? { choices: [D.answer] } : D.answer,
+    strip: spec.k === 'max' || spec.k === 'min' ? null : ['📏 הציר', '👆 קוראים', '✏️ מחשבים'],
+    board: (shown, solveK, val) => {
+      const reach = Math.max(shown, solveK ?? -1);
+      const read = new Set(), cur = D.steps[reach] || {};
+      D.steps.forEach((s, k) => { if (k <= shown) s.read.forEach((t) => read.add(t)); });
+      const missDone = c.miss >= 0 && read.has(c.miss);
+      let h = `<div class="dboard cboard"><div class="gfig">${barChart({ title: c.title, yLabel: c.y, cats: c.cats, values: c.values, step: c.step, max: c.max, missing: missDone ? -1 : c.miss ?? -1, focus: cur.focus || [], guides: [...read], axisHl: !!cur.axis })}</div>`;
+      D.steps.forEach((s, k) => {
+        if (k > reach) return;
+        const v = (i, value) => (solveK === k ? val(i, String(value).length) : `<b class="dv">${value}</b>`);
+        if (s.choice) { if (k !== solveK) h += `<div class="dline gline" dir="rtl">${s.line}</div>`; return; }
+        h += `<div class="dline ${k === solveK ? 'cur' : ''} ${s.multi ? 'cmulti' : ''}" dir="rtl">${s.tpl(v)}</div>`;
       });
       return h + '</div>';
     },

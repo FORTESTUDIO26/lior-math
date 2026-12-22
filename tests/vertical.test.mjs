@@ -157,3 +157,15 @@ test('גיאומטריה שלב אחר שלב: תשובת המחברת = תשו�
   }
   assert.ok(n > 1000 && nq > 300, n + ' ' + nq);
 });
+
+test('דיאגרמות שלב אחר שלב: תשובת המחברת = תשובת השאלה', async () => {
+  const { buildChart } = await import('../js/vertical.js');
+  let n = 0;
+  for (const sub of ['chart_read', 'chart_complete']) for (const L of [1, 2, 3]) for (let i = 0; i < 400; i++) {
+    const q = generate(sub, L); if (!q.vert) continue; n++;
+    const D = buildChart(q.vert);
+    if (typeof D.answer === 'string') assert.equal(q.choices[q.answer.correct], D.answer); else assert.equal(D.answer, q.answer.value, JSON.stringify(q.vert));
+    for (const s of D.steps) { assert.ok(s.say && s.q); if (!s.choice) { assert.ok(s.inputs.length); s.inputs.forEach((v) => assert.match(v, /^\d+$/)); assert.ok(!/undefined|NaN/.test(s.say + s.tpl((i, v) => v))); } }
+  }
+  assert.ok(n > 1500, String(n));
+});

@@ -180,7 +180,7 @@ export function rectFig(w, h, { unit = 'ס"מ', grid = false, mode = 'none', squ
 }
 
 // ---------- דיאגרמת עמודות ----------
-export function barChart({ title, yLabel, xLabel, cats, values, step, max, missing = -1, interactive = false, chosen = null }) {
+export function barChart({ title, yLabel, xLabel, cats, values, step, max, missing = -1, interactive = false, chosen = null, focus = [], guides = [], axisHl = false }) {
   const W = 340, H = 270, L = 46, R = 12, T = 34, B = 58;
   const pw = W - L - R, ph = H - T - B;
   const n = cats.length, slot = pw / n, bw = Math.min(42, slot * 0.6);
@@ -189,7 +189,7 @@ export function barChart({ title, yLabel, xLabel, cats, values, step, max, missi
   s += `<text x="${W / 2}" y="20" text-anchor="middle" font-size="15" font-weight="800" fill="#000" direction="rtl">${title}</text>`;
   for (let v = 0; v <= max; v += step) {
     s += `<line x1="${L}" y1="${y(v)}" x2="${W - R}" y2="${y(v)}" stroke="${v === 0 ? '#000' : '#d9d0ea'}" stroke-width="${v === 0 ? 2 : 1}"/>`;
-    s += `<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11.5" fill="#000">${v}</text>`;
+    s += `${axisHl && v > 0 && v <= 2 * step ? `<rect x="${L - 30}" y="${y(v) - 8}" width="26" height="16" rx="5" fill="#FFD6E8"/>` : ''}<text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="${axisHl ? 13 : 11.5}" font-weight="${axisHl ? 800 : 400}" fill="#000">${v}</text>`;
   }
   s += `<line x1="${L}" y1="${T - 4}" x2="${L}" y2="${T + ph}" stroke="#000" stroke-width="2"/>`;
   cats.forEach((c, i) => {
@@ -207,7 +207,9 @@ export function barChart({ title, yLabel, xLabel, cats, values, step, max, missi
         s += `<rect x="${cx - slot / 2 + 2}" y="${T}" width="${slot - 4}" height="${ph}" fill="none" stroke="#FF8DBE" stroke-width="2" stroke-dasharray="5 4" rx="6" pointer-events="none"/>`;
       }
     } else {
-      s += `<rect x="${cx - bw / 2}" y="${y(values[i])}" width="${bw}" height="${(values[i] / max) * ph}" fill="${CHART_COLORS[i % 6]}" stroke="#000" stroke-width="1.5" rx="3"/>`;
+      const dim = focus.length && !focus.includes(i);
+      s += `<rect x="${cx - bw / 2}" y="${y(values[i])}" width="${bw}" height="${(values[i] / max) * ph}" fill="${CHART_COLORS[i % 6]}" stroke="#000" stroke-width="${focus.includes(i) ? 3 : 1.5}" rx="3" opacity="${dim ? 0.3 : 1}"/>`;
+      if (guides.includes(i)) s += `<line x1="${L}" y1="${y(values[i])}" x2="${cx - bw / 2}" y2="${y(values[i])}" stroke="#FF4F9A" stroke-width="2" stroke-dasharray="4 3"/><text x="${cx}" y="${y(values[i]) - 5}" text-anchor="middle" font-size="13" font-weight="800" fill="#000">${values[i]}</text>`;
     }
     s += `<text x="${cx}" y="${T + ph + 18}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#000" direction="rtl">${c}</text>`;
   });
