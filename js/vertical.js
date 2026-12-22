@@ -384,7 +384,7 @@ export function mountVert(slot, hooks = {}) {
         const need = sh.steps[solveK].inputs;
         const x = need[Number(inp.dataset.i)];
         if (x && inp.value.length >= x.v.length) { const nx = ins.find((o) => !(st.vals[o.dataset.i] || '').length); if (nx) nx.focus({ preventScroll: true }); }
-        if (need.every((y, i) => (st.vals[i] || '').length >= y.v.length)) setTimeout(() => act('check'), 150);
+        if (need.every((y, i) => (st.vals[i] || '').length >= y.v.length)) act('check');
       };
     });
     if (solveK !== null && ins.length && st.focus) { (ins.find((o) => !(o.value || '').length) || ins[0]).focus({ preventScroll: true }); st.focus = false; }
@@ -409,7 +409,7 @@ export function mountVert(slot, hooks = {}) {
         hooks.onGood?.(slot);
       } else {
         st.tries++;
-        st.errs = new Set(wrong.map(String));
+        st.errs = new Set(wrong.map(String)); st.focus = true;
         wrong.forEach((i) => { st.vals[i] = ''; });
         st.msg = st.tries >= 2 ? `רמז: ${ltr(say(step))}` : 'כמעט! {נסי|נסה} שוב 💕'; st.msgCls = 'soft';
       }
@@ -489,7 +489,7 @@ function mountDist(slot, spec, mode) {
         const need = D.steps[solveK].inputs;
         if (solveK !== 0 && inp.value.length >= need[+inp.dataset.i].length) { const nx = ins.find((o) => !(st.vals[o.dataset.i] || '').length); if (nx) nx.focus({ preventScroll: true }); }
         const full = solveK === 0 ? need.every((_, i) => (st.vals[i] || '').length) && need.reduce((t, _, i) => t + (st.vals[i] || '').length, 0) >= need.join('').length : need.every((y, i) => (st.vals[i] || '').length >= y.length);
-        if (full) setTimeout(() => act('check'), 150);
+        if (full) act('check');
       };
     });
     if (solveK !== null && ins.length && st.focus) { (ins.find((o) => !o.value) || ins[0]).focus({ preventScroll: true }); st.focus = false; }
@@ -516,7 +516,7 @@ function mountDist(slot, spec, mode) {
         st.msg = st.shown >= N - 1 ? 'פתרת לבד את כל התרגיל! 🏅' : pick(['נכון! ⭐', 'יפה! ✨', 'בדיוק! 💜', 'מעולה! {E}']); st.msgCls = 'good';
         if (st.shown >= N - 1) { st.solving = false; setTimeout(() => slot.dispatchEvent(new CustomEvent('vert-solved', { bubbles: true, detail: { answer: D.res } })), 0); }
       } else {
-        st.tries++; st.errs = new Set(wrong.map(String)); wrong.forEach((i) => { st.vals[i] = ''; });
+        st.tries++; st.errs = new Set(wrong.map(String)); wrong.forEach((i) => { st.vals[i] = ''; }); st.focus = true;
         st.msg = st.tries >= 2 ? `רמז: ${ltr(step.say)}` : 'כמעט! {נסי|נסה} שוב 💕'; st.msgCls = 'soft';
       }
     }
@@ -639,7 +639,7 @@ function mountStepper(slot, mode, M) {
         const need = M.steps[solveK].inputs, anyOrder = M.steps[solveK].anyOrder;
         if (!anyOrder && inp.value.length >= need[+inp.dataset.i].length) { const nx = ins.find((o) => !(st.vals[o.dataset.i] || '').length); if (nx) nx.focus({ preventScroll: true }); }
         const full = anyOrder ? need.every((_, i) => (st.vals[i] || '').length) && need.reduce((t, _, i) => t + (st.vals[i] || '').length, 0) >= need.join('').length : need.every((y, i) => (st.vals[i] || '').length >= y.length);
-        if (full) setTimeout(() => act('check'), 150);
+        if (full) act('check');
       };
     });
     if (solveK !== null && ins.length && st.focus) { (ins.find((o) => !o.value) || ins[0]).focus({ preventScroll: true }); st.focus = false; }
@@ -665,7 +665,7 @@ function mountStepper(slot, mode, M) {
         st.msg = st.shown >= N - 1 ? 'פתרת לבד את כל התרגיל! 🏅' : pick(['נכון! ⭐', 'יפה! ✨', 'בדיוק! 💜', 'מעולה! {E}']); st.msgCls = 'good';
         if (st.shown >= N - 1) { st.solving = false; setTimeout(() => slot.dispatchEvent(new CustomEvent('vert-solved', { bubbles: true, detail: { answer: M.answer } })), 0); }
       } else {
-        st.tries++; if (step.choice) st.bad = pickI; else { st.errs = new Set(wrong.map(String)); wrong.forEach((i) => { st.vals[i] = ''; }); }
+        st.tries++; if (step.choice) st.bad = pickI; else { st.errs = new Set(wrong.map(String)); wrong.forEach((i) => { st.vals[i] = ''; }); st.focus = true; }
         st.msg = st.tries >= 2 ? `רמז: ${step.say}` : 'כמעט! {נסי|נסה} שוב 💕'; st.msgCls = 'soft';
       }
     }
@@ -1088,4 +1088,16 @@ function mountLines(slot, sp, mode) {
   const D = buildLines(sp);
   const fig = (shown) => (sp.mode === 'two' ? twoLines(sp.kind, sp.ang) : quad({ pts: sp.pts, rightAngles: sp.right, size: 200, highlight: shown >= D.steps.length - 1 ? sp.ex : [] }));
   mountStepper(slot, mode, { steps: D.steps, answer: D.answer, strip: null, board: simpleBoard(D, fig) });
+}
+
+// אייפון: משבצת שקיבלה פוקוס מהקוד (בלי מגע) לא פותחת מקלדת גם כשלוחצים עליה.
+// בלחיצה על משבצת כזו — משחררים ומחזירים פוקוס בתוך המגע עצמו, וכך המקלדת נפתחת.
+if (typeof document !== 'undefined') {
+  document.addEventListener('touchend', (e) => {
+    const t = e.target && e.target.closest ? e.target.closest('input.nci, input.inp') : null;
+    if (!t || document.activeElement !== t || t.disabled) return;
+    const vv = window.visualViewport, kbOpen = vv && vv.height < window.innerHeight * 0.8;
+    if (kbOpen) return;
+    t.blur(); t.focus({ preventScroll: true });
+  }, { capture: true, passive: true });
 }
