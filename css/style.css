@@ -629,3 +629,6 @@ html { scroll-padding-top: 76px; }
 .pad canvas { width: 100%; height: 260px; touch-action: none; border-radius: 14px; border: 2px dashed #C7A6F7;
   background-color: #fff; background-image: linear-gradient(#E4D5FA 1px, transparent 1px), linear-gradient(90deg, #E4D5FA 1px, transparent 1px); background-size: 22px 22px; }
 .pad .btn { margin-top: 6px; }
+.sheet + .sheet { margin-top: 24px; }
+.sh-pg { margin: 10px 0 4px; font-size: 1.05rem; }
+@media print { .sheet + .sheet { break-before: page; page-break-before: always; margin-top: 0; } .sh-pg { break-after: avoid; } }
