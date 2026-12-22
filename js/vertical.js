@@ -99,7 +99,7 @@ function buildAdd(a, b) {
   A.forEach((d, p) => sh.put(1, col(p), d, -1));
   B.forEach((d, p) => sh.put(2, col(p), d, -1));
   sh.put(2, col(B.length), '+', -1, { cls: 'op' }); sh.ul(2, 0, W - 1, -1);
-  sh.step({ title: 'מסדרים את התרגיל', eq: `${a} + ${b}`, focus: [[1, col(0)], [2, col(0)]], cols: [col(0)], phase: -1,
+  sh.step({ title: 'מסדרים את התרגיל', eq: `${fmtN(a)} + ${fmtN(b)}`, focus: [[1, col(0)], [2, col(0)]], cols: [col(0)], phase: -1,
     say: 'אחדות מתחת לאחדות. {מתחילות|מתחילים} <b>מימין</b>, מעמודת האחדות.', q: '', text: 'אחדות מתחת לאחדות, ומתחילים מימין.', ask: 'מתחילים מימין, מעמודת האחדות.' });
   const L = Math.max(A.length, B.length); let carry = 0;
   for (let p = 0; p < L; p++) {
@@ -109,10 +109,10 @@ function buildAdd(a, b) {
     const s = sh.step({ title: `חיבור — עמודת ${placeName(p)}`, eq: `${parts.join(' + ')}${carry ? ` + ${carry}` : ''} = ${sum}`, focus, cols: [col(p)], ask: `עמודת ${placeName(p)}: כמה זה ${parts.join(' + ')}${carry ? ` ועוד ${carry} שהעברנו` : ''}?${last ? '' : ' {כתבי|כתוב} את האחדות, ואת ההעברה קטן מעל העמודה הבאה.'}`, text: '' });
     let txt = `עמודת ${placeName(p)}: ${parts.join(' + ')}${carry ? ` + ${carry} (שהעברנו)` : ''} = ${sum}.`;
     if (!last) { sh.put(3, col(p), sum % 10, s); const nc = Math.floor(sum / 10); if (nc) { sh.put(0, col(p + 1), nc, s, { cls: 'carry' }); txt += ` {כותבות|כותבים} ${sum % 10} {ומעבירות|ומעבירים} ${nc} לעמודת ${placeName(p + 1)}.`; } else txt += ` {כותבות|כותבים} ${sum}.`; carry = nc; }
-    else { digitsR(sum).forEach((v, k) => sh.put(3, col(p + k), v, s)); txt += ` {כותבות|כותבים} ${sum}. התוצאה: ${res}.`; }
+    else { digitsR(sum).forEach((v, k) => sh.put(3, col(p + k), v, s)); txt += ` {כותבות|כותבים} ${sum}. התוצאה: ${fmtN(res)}.`; }
     sh.steps[s].text = txt;
     sh.steps[s].q = `${parts.join(' + ')}${carry0 ? ` + ${carry0}` : ''} = ?`;
-    sh.steps[s].say = last ? `{כותבות|כותבים} ${sum}. התשובה: ${res} 🎉` : sum >= 10 ? `${sum} = 10 + ${sum % 10}. {כותבות|כותבים} ${sum % 10} למטה, ואת ה-1 — קטן מעל העמודה הבאה.` : `${sum} קטן מ-10 — {כותבות|כותבים} ${sum} למטה.`;
+    sh.steps[s].say = last ? `{כותבות|כותבים} ${sum}. התשובה: ${fmtN(res)} 🎉` : sum >= 10 ? `${sum} = 10 + ${sum % 10}. {כותבות|כותבים} ${sum % 10} למטה, ואת ה-1 — קטן מעל העמודה הבאה.` : `${sum} קטן מ-10 — {כותבות|כותבים} ${sum} למטה.`;
     sh.steps[s].qh = last ? '{כתבי|כתוב} למטה.' : 'יצא 10 או יותר? למטה — רק האחדות, ואת ה-1 — קטן מעל העמודה הבאה.';
     sh.steps[s].phase = !last && sum >= 10 ? [0, 1, 2] : [0, 1];
   }
@@ -130,7 +130,7 @@ function buildSub(a, b) {
   B.forEach((d, p) => sh.put(2, col(p), d, -1));
   sh.put(2, col(B.length), MI, -1, { cls: 'op' }); sh.ul(2, 0, W - 1, -1);
   sh.cycle = ['👀 למעלה קטן מדי?', '🔄 פורטים', '➖ מחסרים'];
-  sh.step({ title: 'מסדרים את התרגיל', eq: `${a} − ${b}`, focus: [[1, col(0)], [2, col(0)]], cols: [col(0)], phase: -1,
+  sh.step({ title: 'מסדרים את התרגיל', eq: `${fmtN(a)} − ${fmtN(b)}`, focus: [[1, col(0)], [2, col(0)]], cols: [col(0)], phase: -1,
     say: 'אחדות מתחת לאחדות. {מתחילות|מתחילים} <b>מימין</b>, ובכל עמודה {בודקות|בודקים}: הספרה למעלה קטנה מדי?', q: '', text: 'אחדות מתחת לאחדות, ומתחילים מימין.', ask: 'מתחילים מימין, מעמודת האחדות.' });
   const cur = A.slice();
   const mark = (p, s) => { const cl = sh.cell(1, col(p)); if (cl.strike === null) cl.strike = s; sh.put(0, col(p), cur[p], s, { cls: 'carry' }); };
@@ -139,18 +139,31 @@ function buildSub(a, b) {
     const bot = B[p];
     if (bot !== undefined && cur[p] < bot) {
       let j = p + 1; while (cur[j] === 0) j++;
-      const s = sh.step({ title: 'פריטה', eq: `${cur[p]} < ${bot}`, focus: [[1, col(p)], [2, col(p)], [1, col(j)]], cols: [col(p), col(j)], ask: `אי אפשר לחסר ${bot} מ-${cur[p]} — צריך לפרוט! {כתבי|כתוב} למעלה את הספרות החדשות.`, text: '' });
       const oldJ = cur[j], oldP = cur[p];
-      cur[j]--; mark(j, s);
-      for (let m = j - 1; m > p; m--) { cur[m] = 9; mark(m, s); }
-      cur[p] += 10; mark(p, s);
-      sh.steps[s].text = j === p + 1
-        ? `אי אפשר לחסר ${bot} מ-${oldP}, לכן {פורטות|פורטים}: {לוקחות|לוקחים} 1 מעמודת ${placeName(j)} — ${oldJ} הופך ל-${cur[j]} ({מוחקות|מוחקים} {וכותבות|וכותבים} למעלה), ובעמודת ${placeName(p)} יש עכשיו ${cur[p]}.`
-        : `אי אפשר לחסר ${bot} מ-${oldP}, ובעמודות שמשמאל יש 0 — לכן {פורטות|פורטים} מעמודת ${placeName(j)}: ${oldJ} הופך ל-${cur[j]}, כל 0 בדרך הופך ל-9, ובעמודת ${placeName(p)} יש עכשיו ${cur[p]}.`;
-      sh.steps[s].say = `${oldP} קטן מ-${bot} — אי אפשר! {לוקחות|לוקחים} 1 מהשכן משמאל: ${oldJ} ← ${cur[j]}${j === p + 1 ? '' : ', כל 0 בדרך ← 9'}, ו-${oldP} ← ${cur[p]}.`;
-      sh.steps[s].q = `${oldP} קטן מ-${bot} — {פרטי|פרוט}!`;
-      sh.steps[s].qh = j === p + 1 ? `{כתבי|כתוב} למעלה: כמה נשאר ב-${oldJ} אחרי שלקחנו 1, וכמה יש עכשיו בעמודה (10 + ${oldP}).` : `{כתבי|כתוב} למעלה: ה-${oldJ} קטן ב-1, כל 0 בדרך הופך ל-9, ובעמודה יש 10 + ${oldP}.`;
-      sh.steps[s].phase = [0, 1]; borrowed = true;
+      if (j === p + 1) {
+        const s = sh.step({ title: 'פריטה', eq: `${cur[p]} < ${bot}`, focus: [[1, col(p)], [2, col(p)], [1, col(j)]], cols: [col(p), col(j)], ask: `אי אפשר לחסר ${bot} מ-${cur[p]} — צריך לפרוט! {כתבי|כתוב} למעלה את הספרות החדשות.`, text: '' });
+        cur[j]--; mark(j, s); cur[p] += 10; mark(p, s);
+        sh.steps[s].text = `אי אפשר לחסר ${bot} מ-${oldP}, לכן {פורטות|פורטים}: {לוקחות|לוקחים} 1 מעמודת ${placeName(j)} — ${oldJ} הופך ל-${cur[j]} ({מוחקות|מוחקים} {וכותבות|וכותבים} למעלה), ובעמודת ${placeName(p)} יש עכשיו ${cur[p]}.`;
+        sh.steps[s].say = `${oldP} קטן מ-${bot} — אי אפשר! {לוקחות|לוקחים} 1 מהשכן משמאל: ${oldJ} ← ${cur[j]}, ו-${oldP} ← ${cur[p]}.`;
+        sh.steps[s].q = `${oldP} קטן מ-${bot} — {פרטי|פרוט}!`;
+        sh.steps[s].qh = `{כתבי|כתוב} למעלה: כמה נשאר ב-${oldJ} אחרי שלקחנו 1, וכמה יש עכשיו בעמודה (10 + ${oldP}).`;
+        sh.steps[s].phase = [0, 1];
+      } else {
+        // פריטה דרך אפסים — שלושה צעדים קטנים
+        const s1 = sh.step({ title: 'פריטה — הולכים שמאלה', eq: `${oldP} < ${bot}`, focus: [[1, col(p)], [2, col(p)], [1, col(j)]], cols: [col(p), col(j)], ask: '', text: '' });
+        cur[j]--; mark(j, s1);
+        Object.assign(sh.steps[s1], { phase: [0, 1], ask: `השכן הוא 0 — {לכי|לך} שמאלה עד ${oldJ} {וקחי|וקח} ממנו 1.`, q: `${oldP} קטן מ-${bot}, והשכן הוא 0!`, qh: `{לכי|לך} שמאלה עד הספרה הראשונה שאינה 0 — ${oldJ}. כמה נשאר בה אחרי שלוקחים 1?`,
+          say: `${oldP} קטן מ-${bot} — אי אפשר! השכנים משמאל הם 0, ואין מהם מה לקחת. {הולכות|הולכים} שמאלה עד ${oldJ}: ${oldJ} ← ${cur[j]}.`,
+          text: `אי אפשר לחסר ${bot} מ-${oldP}, והעמודות שמשמאל הן 0 — {הולכות|הולכים} שמאלה עד ${oldJ} ו{לוקחות|לוקחים} ממנו 1: ${oldJ} הופך ל-${cur[j]}.` });
+        const s2 = sh.step({ title: 'פריטה — האפסים', eq: '0 → 9', focus: [...Array(j - p - 1)].map((_, k) => [1, col(p + 1 + k)]), cols: [...Array(j - p - 1)].map((_, k) => col(p + 1 + k)), ask: '', text: '' });
+        for (let m = j - 1; m > p; m--) { cur[m] = 9; mark(m, s2); }
+        Object.assign(sh.steps[s2], { phase: 1, ask: 'כל 0 בדרך הופך ל-9. {כתבי|כתוב} 9 מעל כל 0.', q: 'מה קורה לכל 0 בדרך?', qh: 'כל 0 מקבל 10 ומעביר 1 הלאה — {כתבי|כתוב} מעליו את מה שנשאר.',
+          say: `כל 0 בדרך מקבל 10 ומעביר 1 הלאה — אז הוא הופך ל-<b>9</b>.`, text: 'כל 0 בדרך הופך ל-9.' });
+        const s3 = sh.step({ title: 'פריטה — העמודה שלנו', eq: `10 + ${oldP}`, focus: [[1, col(p)]], cols: [col(p)], ask: '', text: '' });
+        cur[p] += 10; mark(p, s3);
+        Object.assign(sh.steps[s3], { phase: 1, ask: `כמה יש עכשיו בעמודה? 10 + ${oldP}.`, q: E(`10 + ${oldP} = ?`), qh: `העמודה שלנו קיבלה 10. כמה יש בה עכשיו?`, say: `ועכשיו בעמודת ${placeName(p)} יש ${E(`10 + ${oldP} = ${cur[p]}`)}.`, text: `בעמודת ${placeName(p)} יש עכשיו ${cur[p]}.` });
+      }
+      borrowed = true;
     }
     const top = cur[p], r = top - (bot || 0);
     const leadingZero = p >= resLen;
@@ -160,7 +173,7 @@ function buildSub(a, b) {
     sh.steps[s].q = bot === undefined ? `${top} — אין מה לחסר. מה {כותבות|כותבים}?` : `${top} ${MI} ${bot} = ?`;
     sh.steps[s].say = leadingZero ? 'יוצא 0 בהתחלה — לא {כותבות|כותבים} אותו.' : bot === undefined ? `אין מה לחסר — {מורידות|מורידים} את ${top}.` : borrowed ? `{כותבות|כותבים} ${r} למטה.` : `${top} ${top === bot ? 'שווה ל' : 'גדול מ'}-${bot}, אז אפשר לחסר. {כותבות|כותבים} ${r} למטה.`;
     sh.steps[s].phase = borrowed ? 2 : [0, 2]; borrowed = false;
-    if (p === A.length - 1) { sh.steps[s].text += ` התוצאה: ${res}.`; sh.steps[s].say += ` התשובה: ${res} 🎉`; }
+    if (p === A.length - 1) { sh.steps[s].text += ` התוצאה: ${fmtN(res)}.`; sh.steps[s].say += ` התשובה: ${fmtN(res)} 🎉${a >= 1000 ? `<br><small>✔ בדיקה בחיבור: ${E(`${fmtN(res)} + ${fmtN(b)} = ${fmtN(a)}`)}</small>` : ''}`; }
   }
   return { sheet: sh, answer: res };
 }
