@@ -500,3 +500,26 @@ html[data-theme="soccer"] .bg-deco span { border-color: rgba(255, 255, 255, .5);
 .dvi:focus { outline: 3px solid var(--blueD); background: #fff; }
 .dvi.err { border-color: var(--pinkD); background: var(--pinkL); }
 .bonus-note { background: var(--lilacL); border: 2px dashed var(--lilacD); border-radius: 16px; padding: 10px 12px; }
+
+/* זרימה: סרגל עליון קבוע עם לוח הכפל */
+.topbar { position: sticky; top: 0; z-index: 25; padding: 6px 0; margin-top: 0; background: color-mix(in srgb, var(--bg, #fff) 96%, transparent); box-shadow: 0 6px 12px -10px rgba(0,0,0,.25); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.topbar .back, .topbar .home, .topbar .tb-table { min-width: 44px; padding: .4em .6em; font-size: 1.15rem; }
+.topbar .tb-table { background: linear-gradient(135deg, var(--blue), var(--pink)); border: 0; }
+/* מסך תרגיל: כפתור ראשי אחד, ועזרה בשורה */
+.qacts { flex-direction: column; align-items: stretch; }
+.qacts > .btn.big { width: 100%; }
+.qacts .helps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qacts .helps .btn { font-size: .9rem; padding: .55em .4em; min-height: 44px; white-space: normal; line-height: 1.2; }
+.qacts .helps .btn[hidden] { display: none; }
+/* מסך תת-נושא: הרמה בתוך קופסת התרגול */
+.prac-box { border: 2px solid var(--lilac); border-radius: 22px; padding: 10px; display: grid; gap: 10px; background: rgba(255,255,255,.55); }
+.lv-pick { display: grid; gap: 6px; }
+.lv-pick > span { font-weight: 800; }
+.lvup { background: var(--lilacL); border-radius: 14px; padding: 8px 10px; font-weight: 700; }
+/* מסך הבית */
+.sec-title { font-size: 1.15rem; margin: 6px 4px 8px; }
+.mini-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.mcard { display: flex; align-items: center; gap: 8px; padding: 10px; border-radius: 18px; background: #fff; box-shadow: var(--shadow-s); color: #000; text-decoration: none; min-height: 58px; }
+.mcard .tc-emoji { font-size: 1.5rem; }
+.mcard b { display: block; font-size: .86rem; line-height: 1.2; } .mcard small { display: block; font-size: .72rem; opacity: .75; line-height: 1.2; } .mcard .tc-emoji { font-size: 1.3rem; }
+html { scroll-padding-top: 76px; }
