@@ -88,7 +88,7 @@ function render() {
   go('#/');
 }
 function setLast(label) { S.last = { hash: location.hash, label }; save(); }
-const topbar = (title, back = '#/') => `<header class="topbar"><a class="btn ghost back" href="${back}" aria-label="חזרה">→ חזרה</a><h1 class="tb-title">${title}</h1><a class="btn ghost home" href="#/" aria-label="לתפריט הראשי">🏠</a></header>`;
+const topbar = (title, back = '#/') => `<header class="topbar"><a class="btn ghost back" href="${back}" aria-label="חזרה">→</a><h1 class="tb-title">${title}</h1><button class="btn ghost tb-table" id="fab" type="button" aria-label="לוח הכפל שלי">🔢</button><a class="btn ghost home" href="#/" aria-label="לתפריט הראשי">🏠</a></header>`;
 
 // =================== מסך פתיחה ופרופילים ===================
 const AV = { f: '👧', m: '👦' };
@@ -185,12 +185,16 @@ function home() {
     ${S.last && S.last.hash !== '#/' ? `<a class="btn primary big wide" href="${S.last.hash}">▶ להמשיך מאיפה שעצרתי <small>(${S.last.label})</small></a>` : ''}
     <div class="card rec">
       <div class="rec-ico">💡</div>
-      <div><h3>ההמלצה שלי להיום</h3>${rec.sub ? `<p><b>${SUBS[rec.sub].title}</b> — ${rec.why}</p><a class="btn soft" href="#/sub/${rec.sub}">{בואי|בוא} נתחיל ✨</a>` : `<p>${rec.why}</p><a class="btn soft" href="#/exam">למבחן לדוגמה 🏆</a>`}</div>
+      <div><h3>ההמלצה שלי להיום</h3>${rec.sub ? `<p><b>${SUBS[rec.sub].title}</b> — ${rec.why}</p><a class="btn primary" href="#/sub/${rec.sub}">{בואי|בוא} נתחיל ✨</a>` : `<p>${rec.why}</p><a class="btn soft" href="#/exam">למבחן לדוגמה 🏆</a>`}</div>
     </div>
   </section>
   ${ribbonDivider()}
+  <h2 class="sec-title">הנושאים למבחן</h2>
   <section class="grid cards">
-    ${cards.map((c) => `<a class="tcard ${c.cls}" href="${c.href}" ${c.table ? 'data-table="1"' : ''}><span class="tc-emoji">${c.emoji}</span><span class="tc-title">${c.title}</span><span class="tc-sub">${c.sub}</span></a>`).join('')}
+    ${cards.slice(0, TOPICS.length).concat(cards.filter((c) => c.href === '#/exam')).map((c) => `<a class="tcard ${c.cls}" href="${c.href}"><span class="tc-emoji">${c.emoji}</span><span class="tc-title">${c.title}</span><span class="tc-sub">${c.sub}</span></a>`).join('')}
+  </section>
+  <section class="mini-cards">
+    ${cards.slice(TOPICS.length).filter((c) => c.href !== '#/exam').map((c) => `<a class="mcard ${c.cls}" href="${c.href}" ${c.table ? 'data-table="1"' : ''}><span class="tc-emoji">${c.emoji}</span><span><b>${c.title}</b><small>${c.sub}</small></span></a>`).join('')}
   </section>
   <footer class="foot">
     <div class="foot-art">${theme().minis.map((f) => f('mini')).join('')}</div>
@@ -232,9 +236,11 @@ route(/^#\/sub\/(\w+)$/, (sub) => {
   app.innerHTML = `${topbar(SUBS[sub].title, `#/topic/${t.id}`)}
   <section class="stages">
     <a class="stage s1" href="#/learn/${sub}"><span class="st-ico">📖</span><span><b>שלב ראשון – {בואי|בוא} נלמד</b><small>הסבר קצר, המחשה ודוגמה פתורה</small></span>${st.learned ? '<span class="st-done">✔</span>' : ''}</a>
-    <div class="levels card"><h3>{בחרי|בחר} רמה:</h3><div class="lv-row">${[1, 2, 3].map((l) => `<button class="lv ${l === lv ? 'on' : ''}" data-lv="${l}"><span>${LEVELS[l].icon}</span>${LEVELS[l].name}</button>`).join('')}</div></div>
+    <div class="prac-box">
+    <div class="lv-pick"><span>רמת התרגול:</span><div class="lv-row">${[1, 2, 3].map((l) => `<button class="lv ${l === lv ? 'on' : ''}" data-lv="${l}" aria-pressed="${l === lv}"><span>${LEVELS[l].icon}</span>${LEVELS[l].name}</button>`).join('')}</div></div>
     <a class="stage s2" href="#/practice/${sub}/guided/${lv}"><span class="st-ico">💕</span><span><b>שלב שני – {בואי|בוא} נתרגל יחד</b><small>5 תרגילים עם רמזים ועזרה בכל שלב</small></span>${st.guided ? '<span class="st-done">✔</span>' : ''}</a>
     <a class="stage s3" href="#/practice/${sub}/champ/${lv}"><span class="st-ico">🏅</span><span><b>שלב שלישי – עכשיו {את|אתה} {האלופה|האלוף}</b><small>8 תרגילים לבד${st.rounds ? ` · הכי טוב: ${st.best}%` : ''}</small></span>${st.rounds ? '<span class="st-done">✔</span>' : ''}</a>
+    </div>
   </section>`;
   $$('.lv').forEach((b) => (b.onclick = () => { S.level[sub] = Number(b.dataset.lv); save(); render(); }));
 });
@@ -469,12 +475,14 @@ function practiceView(ses) {
     <div class="feedback" id="fb" aria-live="polite"></div>
     <div class="hintbox" id="hints"></div>
     <div class="solbox" id="sol"></div>
-    <div class="actions">
+    <div class="actions qacts">
       <button class="btn primary big" id="check">{בדקי|בדוק} תשובה ✔</button>
-      <button class="btn soft" id="hint">💡 אני {צריכה|צריך} רמז</button>
-      <button class="btn soft" id="explain">📖 {תסבירי|תסביר} לי איך פותרים</button>
-      <button class="btn soft" id="retry" hidden>🔄 {נסי|נסה} שוב</button>
-      <button class="btn next" id="next">לתרגיל הבא ←</button>
+      <button class="btn next big" id="next">לתרגיל הבא ←</button>
+      <div class="helps">
+        <button class="btn soft sm" id="hint">💡 אני {צריכה|צריך} רמז</button>
+        <button class="btn soft sm" id="explain">📖 {תסבירי|תסביר} לי איך פותרים</button>
+        <button class="btn soft sm" id="retry" hidden>🔄 {נסי|נסה} שוב</button>
+      </div>
     </div>
   </article>
   <div class="bottom-nav"><a class="btn ghost" href="${back}">↩ חזרה לתפריט</a></div>`;
@@ -501,7 +509,7 @@ function practiceView(ses) {
   draw();
   const showHints = () => { $('#hints').innerHTML = q.hints.slice(0, qs.hint).map((h, i) => `<div class="hint"><b>רמז ${i + 1}:</b> ${h}</div>`).join(''); $('#hint').disabled = qs.hint >= q.hints.length; };
   const showSol = () => { if (qs.sol) $('#sol').innerHTML = `<div class="solution"><h4>📖 כך פותרים:</h4>${q.solution}<p class="ans-line">התשובה הנכונה: <b>${q.answerText}</b></p></div>`; };
-  if (ses.mode === 'guided' && qs.hint === 0) qs.hint = 1;
+  if (ses.mode === 'guided' && qs.hint === 0 && !q.vert && !(q.steps && q.steps.length)) qs.hint = 1;
   showHints(); showSol();
   if (qs.solved) lockUI(true);
   // תרגול מודרך — צעדים
@@ -510,7 +518,7 @@ function practiceView(ses) {
     const g = $('#guided'); if (!g) return;
     let html = '';
     if (q.guide) html += `<div class="guide-vis">${q.guide}</div>`;
-    if (q.steps && q.steps.length) {
+    if (q.steps && q.steps.length && !q.vert) {
       html += `<div class="steps"><h4>💕 {בואי|בוא} נפתור יחד, צעד אחר צעד:</h4>`;
       q.steps.forEach((s, i) => {
         if (i > qs.stepAt) return;
@@ -532,7 +540,7 @@ function practiceView(ses) {
       $('#stepok', g).onclick = ok; inp.onkeydown = (e) => { if (e.key === 'Enter') ok(); };
     }
   }
-  function lockUI(solved) { $('#check').disabled = true; $('#retry').hidden = true; $('#next').classList.add('pulse'); if (solved) qbox.classList.add('locked'); }
+  function lockUI(solved) { $('#check').disabled = true; $('#check').hidden = true; $('#retry').hidden = true; $('#next').classList.add('pulse'); if (solved) qbox.classList.add('locked'); }
   $('#hint').onclick = () => { qs.hint = Math.min(q.hints.length, qs.hint + 1); showHints(); saveSes(); };
   $('#explain').onclick = () => { qs.sol = true; showSol(); saveSes(); $('#sol').scrollIntoView({ block: 'nearest' }); };
   $('#retry').onclick = () => { qs.resp = null; $('#fb').innerHTML = ''; $('#retry').hidden = true; draw(); saveSes(); };
@@ -574,6 +582,8 @@ function finishRound(ses) {
     else { st.rounds++; S.rounds++; st.last = pct; if (pct > st.best || (pct === st.best && ses.level > st.bestLevel)) { st.best = Math.max(st.best, pct); st.bestLevel = Math.max(st.bestLevel, pct >= 80 ? ses.level : st.bestLevel); } if (pct >= 80) st.bestLevel = Math.max(st.bestLevel, ses.level); if (pct === 100) S.perfect++; }
     bonus = 3; S.stars += bonus; ses.done = true; S.session = null;
   }
+  const up = ses.mode === 'champ' && ses.level < 3 && pct >= 80 && levelOf(ses.sub) <= ses.level;
+  if (up) S.level[ses.sub] = ses.level + 1;
   save();
   const msg = pct >= 90 ? 'ביצוע של {אלופה|אלוף}! 🏆' : pct >= 70 ? 'אימון מצוין! {E}' : pct >= 40 ? 'יפה מאוד! עוד קצת אימון {ותגיעי|ותגיע} לשם 💜' : 'כל אימון מקדם אותך! 🌸';
   const back = ses.mode === 'review' ? '#/' : `#/sub/${ses.sub}`;
@@ -582,6 +592,7 @@ function finishRound(ses) {
     ${theme().mid[0]('leap mid')}
     <h2>${msg}</h2>
     <p class="big-num">פתרת ${solved} תרגילים${ses.mode === 'champ' ? ` · ${ok} מתוך ${n} בניסיון הראשון` : ''}</p>
+    ${up ? `<p class="lvup">🎉 עלית רמה! מעכשיו התרגול יהיה ברמת <b>${LEVELS[ses.level + 1].icon} ${LEVELS[ses.level + 1].name}</b>.</p>` : ''}
     <p>⭐ צברת עוד כוכבים${bonus ? ` (כולל בונוס ${bonus} על סיום האימון)` : ''}!</p>
     <div class="actions center">
       ${ses.mode === 'review' ? '<a class="btn primary big" href="#/review">עוד תרגילים לחיזוק</a>' : `<button class="btn primary big" id="again">עוד סבב 🔁</button>`}
@@ -725,7 +736,7 @@ let lastFocus = null;
 function openTable(o = {}) { if (!tbl) buildTable(); tr = o.r || null; tc = o.c || null; paintTable(); if (tr) setTimeout(() => { const c = $(`th[data-r="${tr}"]`, tbl); c && c.scrollIntoView({ block: 'nearest' }); }, 50); lastFocus = document.activeElement; tbl.classList.add('show'); document.body.classList.add('noscroll'); $('.close', tbl).focus(); }
 function closeTable(restore) { if (!tbl || !tbl.classList.contains('show')) return; tbl.classList.remove('show'); document.body.classList.remove('noscroll'); if (restore && lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true }); }
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTable(true); });
-$('#fab').onclick = () => openTable();
+document.addEventListener('click', (e) => { if (e.target.closest('#fab')) openTable(); });
 document.addEventListener('open-table', (e) => openTable(e.detail || {}));
 
 // =================== אפקטים ===================
