@@ -523,3 +523,14 @@ html[data-theme="soccer"] .bg-deco span { border-color: rgba(255, 255, 255, .5);
 .mcard .tc-emoji { font-size: 1.5rem; }
 .mcard b { display: block; font-size: .86rem; line-height: 1.2; } .mcard small { display: block; font-size: .72rem; opacity: .75; line-height: 1.2; } .mcard .tc-emoji { font-size: 1.3rem; }
 html { scroll-padding-top: 76px; }
+
+/* שברים — שלב אחר שלב */
+.fboard .dhead .m.fbig, .fboard .m.fbig { font-size: 1.35rem; }
+.fboard .dhead .m.fbig { font-size: 1.7rem; font-weight: 800; }
+.fbars { display: grid; gap: 4px; justify-items: center; margin: 6px 0; }
+.fbars svg { max-width: 100%; height: auto; }
+.fboard .dline { font-size: 1.15rem; }
+.fboard .dline.cur { background: var(--lilacL); border-radius: 12px; padding: 4px; }
+.flab { font-size: .9rem; font-weight: 700; }
+.fboard .fr .dvi { width: 1.9em !important; height: 1.5em; font-size: .95em; }
+.fboard .mx .dvi { margin-inline-end: 2px; }
