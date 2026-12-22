@@ -281,7 +281,7 @@ route(/^#\/learn\/(\w+)$/, (sub) => {
   </article>
   ${L.demo ? `<article class="card demo"><h3>✨ {נסי|נסה} בעצמך</h3><div id="demo"></div></article>` : ''}
   ${L.example ? `<article class="card example"><h3>{E} דוגמה פתורה שלב אחר שלב</h3>${L.example}</article>` : ''}
-  <div class="learn-next"><a class="btn primary big" href="#/practice/${sub}/guided/${levelOf(sub)}">הבנתי! {בואי|בוא} נתרגל יחד 💕</a></div>`;
+  <div class="learn-next"><a class="btn primary big" href="#/practice/${sub}/guided/${levelOf(sub)}">{בואי|בוא} נתרגל יחד 💕</a></div>`;
   subStat(sub).learned = true; save();
   if (L.demo) DEMOS[L.demo]($('#demo'));
 });

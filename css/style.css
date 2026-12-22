@@ -590,3 +590,12 @@ html { scroll-padding-top: 76px; }
   * { color: #000 !important; }
 }
 .home-top { gap: 8px; } .snd-chip { border: 0; cursor: pointer; font: inherit; }
+/* חוק הפילוג: שורת הטריק (9 × 3 = 27 → 90 × 3 = 270) ותווית מתחת למשבצת */
+.dline.dtrick { font-size: 1.15rem; gap: 6px; padding: 4px 6px; border-radius: 14px; }
+.dline.dtrick.cur { background: var(--lilac); box-shadow: 0 0 0 2px var(--lilacM, #c9b3f5) inset; }
+.darr { font-weight: 800; padding: 0 2px; }
+.dslot { display: inline-flex; flex-direction: column; align-items: center; }
+.dlab { font-size: .72rem; font-weight: 600; margin-top: 2px; white-space: nowrap; }
+/* פריטה: המספר הקטן הקודם נשאר — מחוק, כמו במחברת */
+.nc.hasold { position: relative; overflow: visible; }
+.nc .oldv { position: absolute; top: -0.85em; left: 50%; transform: translateX(-50%); font-size: .8em; font-weight: 700; color: #000; opacity: .7; text-decoration: line-through; text-decoration-thickness: 2px; line-height: 1; pointer-events: none; z-index: 2; }
