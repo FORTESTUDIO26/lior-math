@@ -363,7 +363,7 @@ export function mountVert(slot, hooks = {}) {
     // בפתרון עצמאי: שלב שאין בו מה לכתוב עובר לבד
     if (st.solving && !st.scratch) {
       while (st.shown < N - 1 && !sh.steps[st.shown + 1].inputs.length) st.shown++;
-      if (st.shown >= N - 1) { st.solving = false; st.msg = 'פתרת לבד את כל התרגיל! 🏅'; st.msgCls = 'good'; setTimeout(() => slot.dispatchEvent(new CustomEvent('vert-solved', { bubbles: true, detail: { answer: ANS } })), 0); }
+      if (st.shown >= N - 1) { st.solving = false; st.msg = 'פתרת לבד את כל התרגיל! 🏅'; st.msgCls = 'good'; setTimeout(() => slot.dispatchEvent(new CustomEvent('vert-solved', { bubbles: true, detail: { answer: ANS, clean: !st.errN } })), 0); }
     }
     const solveK = st.solving && st.shown < N - 1 ? st.shown + 1 : null;
     let h = `<div class="nb-wrap">${renderGrid(sh, st.shown, { solveK, scratch: st.scratch, vals: st.vals, errs: st.errs })}</div>`;
@@ -407,6 +407,7 @@ export function mountVert(slot, hooks = {}) {
   const act = (a) => {
     if (a === 'table') { const x = sh.steps[st.shown + 1]; document.dispatchEvent(new CustomEvent('open-table', { detail: { r: x && x.table } })); return; }
     st.msg = ''; st.msgCls = ''; st.errs = null;
+    if (a === 'help') st.errN = (st.errN || 0) + 1;
     if (a === 'next' || a === 'help') { st.shown = Math.min(N - 1, st.shown + 1); st.vals = {}; st.tries = 0; st.focus = true; if (a === 'help') { st.msg = 'ככה עושים את השלב הזה 👆 עכשיו {נסי|נסה} את הבא!'; st.msgCls = 'info'; if (st.shown >= N - 1) st.solving = false; } }
     if (a === 'full') { st.shown = N - 1; st.solving = false; }
     if (a === 'reset') { st.shown = -1; st.vals = {}; }
@@ -419,10 +420,10 @@ export function mountVert(slot, hooks = {}) {
       if (!wrong.length) {
         st.shown = k; st.vals = {}; st.tries = 0; st.focus = true;
         if (step.inputs.length) { st.msg = st.shown >= N - 1 ? 'פתרת לבד את כל התרגיל! 🏅' : pick(['נכון! ⭐', 'יפה! ✨', 'בדיוק! 💜', 'מעולה! {E}']); st.msgCls = 'good'; }
-        if (st.shown >= N - 1) { st.solving = false; setTimeout(() => slot.dispatchEvent(new CustomEvent('vert-solved', { bubbles: true, detail: { answer: ANS } })), 0); }
+        if (st.shown >= N - 1) { st.solving = false; setTimeout(() => slot.dispatchEvent(new CustomEvent('vert-solved', { bubbles: true, detail: { answer: ANS, clean: !st.errN } })), 0); }
         hooks.onGood?.(slot);
       } else {
-        st.tries++;
+        st.tries++; st.errN = (st.errN || 0) + 1;
         st.errs = new Set(wrong.map(String)); st.focus = true;
         wrong.forEach((i) => { st.vals[i] = ''; });
         st.msg = st.tries >= 2 ? `רמז: ${ltr(say(step))}` : 'כמעט! {נסי|נסה} שוב 💕'; st.msgCls = 'soft';
@@ -517,6 +518,7 @@ function mountDist(slot, spec, mode) {
   const act = (a) => {
     if (a === 'table') { const x = D.steps[st.shown + 1]; document.dispatchEvent(new CustomEvent('open-table', { detail: { r: x && x.table } })); return; }
     st.msg = ''; st.msgCls = ''; st.errs = null;
+    if (a === 'help') st.errN = (st.errN || 0) + 1;
     if (a === 'next' || a === 'help') { st.shown = Math.min(N - 1, st.shown + 1); st.vals = {}; st.tries = 0; st.focus = true; if (a === 'help') { st.msg = 'ככה עושים את השלב הזה 👆 עכשיו {נסי|נסה} את הבא!'; st.msgCls = 'info'; if (st.shown >= N - 1) st.solving = false; } }
     if (a === 'full') { st.shown = N - 1; st.solving = false; }
     if (a === 'reset') { st.shown = -1; st.vals = {}; }
@@ -533,9 +535,9 @@ function mountDist(slot, spec, mode) {
       if (!wrong.length) {
         st.shown = k; st.vals = {}; st.tries = 0; st.focus = true;
         st.msg = st.shown >= N - 1 ? 'פתרת לבד את כל התרגיל! 🏅' : pick(['נכון! ⭐', 'יפה! ✨', 'בדיוק! 💜', 'מעולה! {E}']); st.msgCls = 'good';
-        if (st.shown >= N - 1) { st.solving = false; setTimeout(() => slot.dispatchEvent(new CustomEvent('vert-solved', { bubbles: true, detail: { answer: D.res } })), 0); }
+        if (st.shown >= N - 1) { st.solving = false; setTimeout(() => slot.dispatchEvent(new CustomEvent('vert-solved', { bubbles: true, detail: { answer: D.res, clean: !st.errN } })), 0); }
       } else {
-        st.tries++; st.errs = new Set(wrong.map(String)); wrong.forEach((i) => { st.vals[i] = ''; }); st.focus = true;
+        st.tries++; st.errN = (st.errN || 0) + 1; st.errs = new Set(wrong.map(String)); wrong.forEach((i) => { st.vals[i] = ''; }); st.focus = true;
         st.msg = st.tries >= 2 ? `רמז: ${ltr(step.say)}` : 'כמעט! {נסי|נסה} שוב 💕'; st.msgCls = 'soft';
       }
     }
@@ -668,6 +670,7 @@ function mountStepper(slot, mode, M) {
   const act = (a, pickI) => {
     if (a === 'table') { const x = M.steps[st.shown + 1]; document.dispatchEvent(new CustomEvent('open-table', { detail: { r: x && x.table } })); return; }
     st.msg = ''; st.msgCls = ''; st.errs = null; st.bad = null;
+    if (a === 'help') st.errN = (st.errN || 0) + 1;
     if (a === 'next' || a === 'help') { st.shown = Math.min(N - 1, st.shown + 1); st.vals = {}; st.tries = 0; st.focus = true; if (a === 'help') { st.msg = 'ככה עושים את השלב הזה 👆 עכשיו {נסי|נסה} את הבא!'; st.msgCls = 'info'; if (st.shown >= N - 1) st.solving = false; } }
     if (a === 'full') { st.shown = N - 1; st.solving = false; }
     if (a === 'reset') { st.shown = -1; st.vals = {}; }
@@ -682,9 +685,9 @@ function mountStepper(slot, mode, M) {
       if (!wrong.length) {
         st.shown = k; st.vals = {}; st.tries = 0; st.focus = true;
         st.msg = st.shown >= N - 1 ? 'פתרת לבד את כל התרגיל! 🏅' : pick(['נכון! ⭐', 'יפה! ✨', 'בדיוק! 💜', 'מעולה! {E}']); st.msgCls = 'good';
-        if (st.shown >= N - 1) { st.solving = false; setTimeout(() => slot.dispatchEvent(new CustomEvent('vert-solved', { bubbles: true, detail: { answer: M.answer } })), 0); }
+        if (st.shown >= N - 1) { st.solving = false; setTimeout(() => slot.dispatchEvent(new CustomEvent('vert-solved', { bubbles: true, detail: { answer: M.answer, clean: !st.errN } })), 0); }
       } else {
-        st.tries++; if (step.choice) st.bad = pickI; else { st.errs = new Set(wrong.map(String)); wrong.forEach((i) => { st.vals[i] = ''; }); st.focus = true; }
+        st.tries++; st.errN = (st.errN || 0) + 1; if (step.choice) st.bad = pickI; else { st.errs = new Set(wrong.map(String)); wrong.forEach((i) => { st.vals[i] = ''; }); st.focus = true; }
         st.msg = st.tries >= 2 ? `רמז: ${step.say}` : 'כמעט! {נסי|נסה} שוב 💕'; st.msgCls = 'soft';
       }
     }
