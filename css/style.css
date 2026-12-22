@@ -534,3 +534,12 @@ html { scroll-padding-top: 76px; }
 .flab { font-size: .9rem; font-weight: 700; }
 .fboard .fr .dvi { width: 1.9em !important; height: 1.5em; font-size: .95em; }
 .fboard .mx .dvi { margin-inline-end: 2px; }
+/* גיאומטריה — שלב אחר שלב */
+.vchoices { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 10px; }
+.vchoices .vch { min-width: 92px; font-size: 1.02rem; }
+.vchoices .vch.bad { background: #fff; border: 2px dashed var(--pinkD); }
+.gboard .gfig { display: flex; justify-content: center; margin: 4px 0 6px; }
+.gboard .gfig svg { max-width: 100%; height: auto; }
+.gboard .dline { font-size: 1.12rem; }
+.gboard .gline { font-size: 1.02rem; }
+.gboard .dline.cur { background: var(--lilacL); border-radius: 12px; padding: 4px; }
