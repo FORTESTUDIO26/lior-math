@@ -251,7 +251,7 @@ export function buildVert(spec) {
   if (op === 'mul') return buildMul(a, b);
   if (op === 'add') return buildAdd(a, b);
   if (op === 'sub') return buildSub(a, b);
-  if (op === 'rect' || op === 'quad' || op === 'chart') { const D = op === 'rect' ? buildRect(spec) : op === 'chart' ? buildChart(spec) : buildQuad(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: (x.inputs || []).map((v) => ({ v })) })) }, answer: D.answer }; }
+  if (op === 'rect' || op === 'quad' || op === 'chart' || op === 'order') { const D = op === 'rect' ? buildRect(spec) : op === 'chart' ? buildChart(spec) : op === 'order' ? buildOrder(spec) : buildQuad(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: (x.inputs || []).map((v) => ({ v })) })) }, answer: D.answer }; }
   if (op === 'frac') { const D = buildFrac(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: x.inputs.map((v) => ({ v })) })) }, answer: { w: D.rw, n: D.rn, d: D.d } }; }
   if (op === 'dist') { const D = buildDist(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: x.inputs.map((v) => ({ v })) })) }, answer: D.res }; }
   if (op === 'ldiv') return fin(buildLongDiv(a, b));
@@ -328,6 +328,7 @@ export function mountVert(slot, hooks = {}) {
   if (spec.op === 'rect') return mountRect(slot, spec, mode);
   if (spec.op === 'quad') return mountQuad(slot, spec, mode);
   if (spec.op === 'chart') return mountChart(slot, spec, mode);
+  if (spec.op === 'order') return mountOrder(slot, spec, mode);
   const { sheet: sh, answer: ANS } = buildVert(spec);
   const N = sh.steps.length;
   const st = { shown: mode === 'full' ? N - 1 : -1, solving: mode === 'solve', vals: {}, errs: null, msg: '', tries: 0, scratch: mode === 'scratch' };
@@ -847,6 +848,74 @@ function mountChart(slot, spec, mode) {
         const v = (i, value) => (solveK === k ? val(i, String(value).length) : `<b class="dv">${value}</b>`);
         if (s.choice) { if (k !== solveK) h += `<div class="dline gline" dir="rtl">${s.line}</div>`; return; }
         h += `<div class="dline ${k === solveK ? 'cur' : ''} ${s.multi ? 'cmulti' : ''}" dir="rtl">${s.tpl(v)}</div>`;
+      });
+      return h + '</div>';
+    },
+  });
+}
+
+// ---------------- סדר פעולות: שלב אחר שלב ----------------
+// spec: { op: 'order', t: [tokens, עם מערכים לסוגריים] }
+const OSYM = { '+': '+', '-': '−', '*': '×', '/': '÷' };
+const isOpT = (x) => x in OSYM;
+function oReduce(t, path = []) {
+  for (let i = 0; i < t.length; i++) if (Array.isArray(t[i])) {
+    const inner = t[i], s = oReduce(inner, [...path, i]), c = t.slice();
+    c[i] = s.tokens.length === 1 ? s.tokens[0] : s.tokens;
+    return { ...s, tokens: c, paren: true };
+  }
+  let idx = t.findIndex((x) => x === '*' || x === '/'); const md = idx >= 0;
+  if (idx < 0) idx = t.findIndex((x) => x === '+' || x === '-');
+  const a = t[idx - 1], op = t[idx], b = t[idx + 1];
+  const val = op === '+' ? a + b : op === '-' ? a - b : op === '*' ? a * b : a / b;
+  return { tokens: [...t.slice(0, idx - 1), val, ...t.slice(idx + 2)], a, op, b, val, path, idx, md, paren: false };
+}
+function oHTML(t, mark, path = []) {
+  let h = '';
+  t.forEach((x, i) => {
+    const here = mark && mark.path.join() === path.join();
+    const open = here && i === mark.idx - 1 ? '<span class="ohl">' : '', close = here && i === mark.idx + 1 ? '</span>' : '';
+    h += open + (Array.isArray(x) ? `(${oHTML(x, mark, [...path, i])})` : isOpT(x) ? ` ${OSYM[x]} ` : oN(x)) + close;
+  });
+  return h;
+}
+const oN = (n) => (n >= 10000 ? n.toLocaleString('en-US') : String(n));
+const oText = (s) => `${oN(s.a)} ${OSYM[s.op]} ${oN(s.b)}`;
+export function buildOrder(spec) {
+  let t = spec.t; const lines = [t], red = [], steps = [];
+  while (t.length > 1 || Array.isArray(t[0])) { if (t.length === 1) { t = t[0]; continue; } const s = oReduce(t); red.push(s); t = s.tokens; lines.push(t); }
+  const many = red.length > 1;
+  red.forEach((s, m) => {
+    const flat = lines[m].flat(5), cands = [];
+    for (let i = 1; i < flat.length - 1; i++) if (isOpT(flat[i]) && !isOpT(flat[i - 1]) && !isOpT(flat[i + 1])) { const x = `${oN(flat[i - 1])} ${OSYM[flat[i]]} ${oN(flat[i + 1])}`; if (!cands.includes(x)) cands.push(x); }
+    const right = oText(s); if (!cands.includes(right)) cands.push(right);
+    const why = flat.filter(isOpT).length === 1 && !s.paren ? 'נשארה פעולה אחת.' : s.paren ? 'יש סוגריים — {מתחילות|מתחילים} בתוכם.' : s.md ? (flat.some((x) => x === '+' || x === '-') ? 'כפל וחילוק — לפני חיבור וחיסור.' : 'כפל וחילוק — משמאל לימין.') : (flat.filter(isOpT).length > 1 ? 'נשארו רק חיבור וחיסור — {הולכות|הולכים} משמאל לימין.' : 'נשארה פעולה אחת.');
+    if (cands.length > 1) steps.push({ phase: 0, m, inputs: [], choice: { opts: cands.slice(0, 4), c: cands.slice(0, 4).indexOf(right) }, q: 'מה {מחשבות|מחשבים} עכשיו?', qh: 'קודם סוגריים, אחר כך כפל וחילוק, ובסוף חיבור וחיסור. כשהם שווים — משמאל לימין.', say: `${why} {מחשבות|מחשבים} קודם ${E(right)}.`, answerText: right });
+    const nxt = lines[m + 1], last = m === red.length - 1;
+    const tb = s.op === '*' && s.a <= 10 && s.b <= 10 ? s.a : s.op === '/' && s.b <= 10 && s.val <= 10 ? s.b : 0;
+    steps.push({ phase: 1, m, inputs: [String(s.val)], table: tb, tpl: (v) => E(`${right} = ${v(0, s.val)}`), q: E(`${right} = ?`), qh: cands.length > 1 ? '' : why,
+      say: `${cands.length > 1 ? '' : why + ' '}${E(`${right} = ${oN(s.val)}`)}${last ? '' : `, {ומעתיקות|ומעתיקים} את השאר: ${E('= ' + oHTML(nxt))}`}.` });
+  });
+  const ans = lines[lines.length - 1].flat(5)[0];
+  steps[steps.length - 1].say += ` התשובה: <b>${oN(ans)}</b> 🎉`;
+  steps.forEach((s) => { s.text = s.say; s.ask = s.q + (s.qh ? ' ' + s.qh : ''); });
+  return { steps, answer: ans, lines, red, first: oText(red[0]), many };
+}
+function mountOrder(slot, spec, mode) {
+  const D = buildOrder(spec);
+  mountStepper(slot, mode, {
+    steps: D.steps, answer: spec.first ? { choices: [D.first] } : D.answer,
+    strip: ['🔍 מה קודם?', '✏️ מחשבים'],
+    board: (shown, solveK, val) => {
+      const reach = Math.max(shown, solveK ?? -1), cur = D.steps[reach];
+      let h = '<div class="dboard oboard"><div class="orule">① סוגריים ← ② כפל וחילוק ← ③ חיבור וחיסור</div>';
+      D.lines.forEach((ln, m) => {
+        const doneM = D.steps.findIndex((s) => s.m === m - 1 && s.phase === 1);
+        if (m > 0 && doneM > shown) return;
+        const mark = cur && cur.m === m && reach >= 0 && (cur.phase === 1 || reach <= shown) ? D.red[m] : null;
+        h += `<div class="dline oline ${mark ? 'cur' : ''}" dir="ltr"><span class="m">${m ? '= ' : ''}${oHTML(ln, mark)}</span></div>`;
+        const vs = D.steps.findIndex((s) => s.m === m && s.phase === 1);
+        if (vs >= 0 && vs === solveK) { const s = D.steps[vs]; h += `<div class="dline cur" dir="ltr"><span class="osub">${s.tpl((i, value) => val(i, String(value).length))}</span></div>`; }
       });
       return h + '</div>';
     },
