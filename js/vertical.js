@@ -4,7 +4,7 @@
 const PLACE_AB = ['א', 'ע', 'מ', 'א״ל', 'ע״א', 'מ״א', 'מ״ל'];
 const PLACES = ['האחדות', 'העשרות', 'המאות', 'האלפים', 'עשרות האלפים', 'מאות האלפים', 'המיליונים'];
 const digitsR = (n) => String(n).split('').reverse().map(Number); // ספרות מימין לשמאל
-import { quad, barChart } from './visuals.js';
+import { quad, barChart, pie, fbar, numberLine, twoLines, sideName } from './visuals.js';
 const X = '×', MI = '−';
 
 class Sheet {
@@ -264,7 +264,7 @@ export function buildVert(spec) {
   if (op === 'mul') return buildMul(a, b);
   if (op === 'add') return buildAdd(a, b);
   if (op === 'sub') return buildSub(a, b);
-  if (op === 'rect' || op === 'quad' || op === 'chart' || op === 'order') { const D = op === 'rect' ? buildRect(spec) : op === 'chart' ? buildChart(spec) : op === 'order' ? buildOrder(spec) : buildQuad(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: (x.inputs || []).map((v) => ({ v })) })) }, answer: D.answer }; }
+  if (['rect', 'quad', 'chart', 'order', 'fid', 'nl', 'est', 'lines'].includes(op)) { const D = ({ rect: buildRect, chart: buildChart, order: buildOrder, quad: buildQuad, fid: buildFid, nl: buildNL, est: buildEst, lines: buildLines })[op](spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: (x.inputs || []).map((v) => ({ v })) })) }, answer: D.answer }; }
   if (op === 'frac') { const D = buildFrac(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: x.inputs.map((v) => ({ v })) })) }, answer: { w: D.rw, n: D.rn, d: D.d } }; }
   if (op === 'dist') { const D = buildDist(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: x.inputs.map((v) => ({ v })) })) }, answer: D.res }; }
   if (op === 'ldiv') return fin(buildLongDiv(a, b));
@@ -342,6 +342,10 @@ export function mountVert(slot, hooks = {}) {
   if (spec.op === 'quad') return mountQuad(slot, spec, mode);
   if (spec.op === 'chart') return mountChart(slot, spec, mode);
   if (spec.op === 'order') return mountOrder(slot, spec, mode);
+  if (spec.op === 'fid') return mountFid(slot, spec, mode);
+  if (spec.op === 'nl') return mountNL(slot, spec, mode);
+  if (spec.op === 'est') return mountEst(slot, spec, mode);
+  if (spec.op === 'lines') return mountLines(slot, spec, mode);
   const { sheet: sh, answer: ANS } = buildVert(spec);
   const N = sh.steps.length;
   const st = { shown: mode === 'full' ? N - 1 : -1, solving: mode === 'solve', vals: {}, errs: null, msg: '', tries: 0, scratch: mode === 'scratch' };
@@ -539,6 +543,15 @@ export function buildFrac({ x, y, o }) {
   const steps = [];
   const one = w1 === 1 && n1 === 0 && w2 === 0; // השלמה לשלם: 1 − שבר
   const S = (o2) => { o2.inputs = o2.inputs.map(String); steps.push(o2); return o2; };
+  if (arguments[0].word) {
+    const X1 = one ? '1' : MXN(w1, n1, d1), Y1 = MXN(w2, n2, d2), v1 = (w1 * d1 + n1) * d2, v2 = (w2 * d2 + n2) * d1;
+    const right = E(`${X1} ${sym} ${Y1}`), opts = [right];
+    if (o === '+') { if (v1 >= v2) opts.push(E(`${X1} − ${Y1}`)); else opts.push(E(`${Y1} − ${X1}`)); }
+    else opts.push(E(`${X1} + ${Y1}`));
+    if (opts.length < 3 && o === '-') opts.push(E(`${Y1} + ${X1}`));
+    const O = arguments[0].flip ? opts.slice().reverse() : opts;
+    steps.push({ title: 'מה התרגיל?', phase: -1, inputs: [], choice: { opts: O, c: O.indexOf(right) }, line: `התרגיל: ${right}`, q: 'איזה תרגיל מתאים לסיפור?', qh: '"נשאר", "בכמה יותר" → חיסור. "יחד", "בסך הכול" → חיבור.', say: `${o === '+' ? '"יחד" / "בסך הכול" — {מחברות|מחברים}' : '"נשאר" / "בכמה יותר" — {מחסרות|מחסרים}'}: ${right}.` });
+  }
   // תבניות: v(i, value) מחזיר ערך או משבצת
   if (d1 !== d2) S({ title: 'מכנה משותף', phase: 0, inputs: [L], tpl: (v) => `${v(0, L)}`, lab: 'מכנה משותף',
     q: `מכנה משותף ל-${d1} ול-${d2}`, qh: `המספר הכי קטן ש-${d1} וגם ${d2} נכנסים בו.`, say: `מכנה משותף: <b>${L}</b> — גם ${d1} וגם ${d2} נכנסים בו.` });
@@ -590,6 +603,7 @@ function mountFrac(slot, spec, mode) {
       D.steps.forEach((s, k) => {
         if (k > reach) return;
         const v = (i, value) => (solveK === k ? val(i, String(value).length) : `<b class="dv">${value}</b>`);
+        if (s.choice) { if (k !== solveK) h += `<div class="dline gline" dir="rtl">${s.line}</div>`; return; }
         h += `<div class="dline ${k === solveK ? 'cur' : ''}" dir="ltr">${s.lab ? `<span class="flab" dir="rtl">${s.lab}:</span> ` : ''}${ltrM(s.tpl(v))}</div>`;
       });
       return h + '</div>';
@@ -933,4 +947,145 @@ function mountOrder(slot, spec, mode) {
       return h + '</div>';
     },
   });
+}
+
+// ---------------- עוד שלב-אחר-שלב: זיהוי שבר, ישר מספרים, אומדן, צלעות ----------------
+const stepsFin = (steps) => { steps.forEach((s) => { s.inputs = (s.inputs || []).map(String); s.text = s.say; s.ask = s.q + (s.qh ? ' ' + s.qh : ''); }); return steps; };
+const simpleBoard = (D, figure) => (shown, solveK, val) => {
+  const reach = Math.max(shown, solveK ?? -1);
+  let h = `<div class="dboard gboard"><div class="gfig" dir="ltr">${figure(shown, reach)}</div>`;
+  D.steps.forEach((s, k) => {
+    if (k > reach) return;
+    const v = (i, value) => (solveK === k ? val(i, String(value).length) : `<b class="dv">${value}</b>`);
+    if (s.choice) { if (k !== solveK) h += `<div class="dline gline" dir="rtl">${s.line}</div>`; return; }
+    h += `<div class="dline ${k === solveK ? 'cur' : ''}" dir="rtl">${s.tpl(v)}</div>`;
+  });
+  return h + '</div>';
+};
+
+// --- זיהוי שבר מציור ---
+// spec: { op:'fid', mode:'what'|'not'|'mcf'|'shade'|'equiv'|'howmany', n, s, shape, parts, b:[bn,bd], N, m }
+export function buildFid(sp) {
+  const steps = [];
+  if (sp.mode === 'equiv' || sp.mode === 'howmany') {
+    const [bn, bd] = sp.b, m = sp.m, N = sp.N, need = bn * m;
+    steps.push({ inputs: [m], tpl: (v) => `המכנה: ${E(`${bd} × ${v(0, m)} = ${N}`)}`, q: 'בכמה כפלו את המכנה?', qh: `${E(`${bd} × ? = ${N}`)}`, say: `המכנה ${bd} הפך ל-${N}: ${E(`${bd} × ${m} = ${N}`)}.` });
+    steps.push({ inputs: [need], tpl: (v) => `המונה: ${E(`${bn} × ${m} = ${v(0, need)}`)}`, q: 'גם המונה — כפול אותו מספר', qh: E(`${bn} × ${m} = ?`), table: bn <= 10 && m <= 10 ? m : 0,
+      say: `גם המונה כפול ${m}: ${E(`${FR(bn, bd)} = ${FR(need, N)}`)}. ${sp.mode === 'equiv' ? `{צובעות|צובעים} ${need} חלקים.` : `צריך לצבוע ${need} חלקים.`} 🎉` });
+    return { steps: stepsFin(steps), answer: sp.mode === 'equiv' ? { shade: need } : need };
+  }
+  const k = sp.mode === 'not' ? sp.n - sp.s : sp.s;
+  steps.push({ inputs: [sp.n], tpl: (v) => `מכנה (למטה): ${v(0, sp.n)}`, q: 'לכמה חלקים שווים מחולקת הצורה?', qh: '{ספרי|ספור} את כל החלקים — צבועים ולבנים.', say: `הצורה מחולקת ל-<b>${sp.n}</b> חלקים שווים — זה <b>המכנה</b> (המספר למטה).` });
+  steps.push({ inputs: [k], tpl: (v) => `מונה (למעלה): ${v(0, k)}`, q: sp.mode === 'not' ? 'כמה חלקים לבנים?' : sp.mode === 'shade' ? 'כמה חלקים צריך לצבוע?' : 'כמה חלקים צבועים?', qh: sp.mode === 'shade' ? 'המונה אומר כמה חלקים לצבוע.' : '{ספרי|ספור} אותם — זה המונה.',
+    say: `${sp.mode === 'not' ? `${k} חלקים לבנים` : sp.mode === 'shade' ? `{צובעות|צובעים} ${k} חלקים` : `${k} חלקים צבועים`} — זה <b>המונה</b>. ${sp.mode === 'shade' ? '' : `התשובה: ${E(FR(k, sp.n))}`} 🎉` });
+  const ans = sp.mode === 'mcf' ? { choices: [`${k}${sp.n}`] } : sp.mode === 'shade' ? { shade: k } : { w: 0, n: k, d: sp.n };
+  return { steps: stepsFin(steps), answer: ans };
+}
+function mountFid(slot, sp, mode) {
+  const D = buildFid(sp);
+  const fig = (shown) => {
+    const n = sp.mode === 'equiv' || sp.mode === 'howmany' ? sp.N : sp.n;
+    const cnt = sp.mode === 'equiv' || sp.mode === 'howmany' ? (shown >= 1 ? sp.b[0] * sp.m : 0) : sp.mode === 'shade' ? (shown >= 1 ? sp.s : 0) : null;
+    const parts = cnt !== null ? [...Array(cnt).keys()] : sp.parts || [...Array(sp.s).keys()];
+    return (sp.shape === 'bar' ? fbar(n, parts, { width: 240, height: 50 }) : pie(n, parts, { size: 150 }));
+  };
+  mountStepper(slot, mode, { steps: D.steps, answer: D.answer, strip: sp.mode === 'equiv' || sp.mode === 'howmany' ? ['✖️ המכנה', '✖️ המונה'] : ['🔢 כמה חלקים?', '🎨 כמה צבועים?'], board: simpleBoard(D, fig) });
+}
+
+// --- ישר המספרים ---
+// spec: { op:'nl', max, div, tick, mode:'read'|'mark', eq:[p,q] }
+export function buildNL(sp) {
+  const steps = [], { div, tick } = sp, w = Math.floor(tick / div), n = tick % div;
+  steps.push({ inputs: [div], tpl: (v) => `קפיצות בין 0 ל-1: ${v(0, div)}`, q: 'לכמה קפיצות שוות מחולק המרחק מ-0 ל-1?', qh: '{ספרי|ספור} את הרווחים בין השנתות, לא את השנתות.', say: `בין 0 ל-1 יש <b>${div}</b> קפיצות שוות — כל קפיצה היא ${E(FR(1, div))}.` });
+  let label;
+  if (sp.eq) {
+    const [p, q] = sp.eq; label = FR(p, q);
+    steps.push({ inputs: [tick], tpl: (v) => E(`${FR(p, q)} = ${FR(v(0, tick), div)}`), q: 'מרחיבים למכנה של הישר', qh: `${E(`${q} × ${div / q} = ${div}`)} — אז גם את המונה {כפלי|כפול} ב-${div / q}.`, say: `${E(`${FR(p, q)} = ${FR(tick, div)}`)}, אז {סופרות|סופרים} ${tick} קפיצות מ-0. 🎉` });
+  } else {
+    label = MXN(w, n, div);
+    if (w) steps.push({ inputs: [w], tpl: (v) => `שלמים: ${v(0, w)}`, q: 'כמה שלמים שלמים עברנו?', qh: 'המספרים השלמים כתובים מתחת לישר.', say: `{עוברות|עוברים} <b>${w}</b> ${w === 1 ? 'שלם' : 'שלמים'} — {מגיעות|מגיעים} ל-${w}.` });
+    steps.push({ inputs: [n], tpl: (v) => `${w ? `קפיצות אחרי ${w}` : 'קפיצות מ-0'}: ${v(0, n)}`, q: w ? `כמה קפיצות אחרי ה-${w}?` : 'כמה קפיצות מ-0?', qh: `{ספרי|ספור} את הקפיצות מ-${w}${sp.mode === 'mark' ? ` עד ${E(label)}` : ' עד הנקודה'}.`, say: `${n === 1 ? 'עוד קפיצה אחת' : `עוד ${n} קפיצות`} של ${E(FR(1, div))}: ${E(label)}. 🎉` });
+  }
+  return { steps: stepsFin(steps), answer: sp.mode === 'mark' ? { tick } : { w, n, d: div }, label };
+}
+function mountNL(slot, sp, mode) {
+  const D = buildNL(sp);
+  const fig = (shown) => numberLine({ max: sp.max, div: sp.div, mark: sp.mode === 'read' || shown >= D.steps.length - 1 ? sp.tick : null });
+  mountStepper(slot, mode, { steps: D.steps, answer: D.answer, strip: sp.eq ? ['📏 כמה קפיצות?', '✖️ מרחיבים'] : ['📏 כמה קפיצות?', '👣 סופרים'], board: simpleBoard(D, fig) });
+}
+
+// --- אומדן שברים ---
+// spec: { op:'est', mode:'near'|'half'|'sum1'|'mixed', ... }
+const HALF3 = ['קטן מחצי', 'בדיוק חצי', 'גדול מחצי'];
+const cmpHalf = (k, n) => (2 * k < n ? 0 : 2 * k === n ? 1 : 2);
+const halfOf = (n) => (n % 2 ? `בין ${(n - 1) / 2} ל-${(n + 1) / 2}` : `${n / 2}`);
+export function buildEst(sp) {
+  const steps = []; let ans;
+  const halfStep = (k, n) => { const c = cmpHalf(k, n); return { inputs: [], choice: { opts: HALF3, c }, line: `${E(FR(k, n))}: <b>${HALF3[c]}</b>`, q: `${E(FR(k, n))} — קטן מחצי, חצי או גדול מחצי?`, qh: `חצי מ-${n} הוא ${halfOf(n)}. {השווי|השווה} אליו את ${k}.`, say: `חצי מ-${n} הוא ${halfOf(n)}, ו-${k} ${c === 0 ? 'קטן ממנו' : c === 1 ? 'שווה לו' : 'גדול ממנו'} — ${E(FR(k, n))} ${HALF3[c]}.` }; };
+  if (sp.mode === 'near') {
+    const { n, k } = sp, best = sp.best, O = ['0', E(FR(1, 2)), '1'];
+    steps.push(halfStep(k, n));
+    steps.push({ inputs: [], choice: { opts: O, c: best }, line: `הכי קרוב ל: <b>${O[best]}</b>`, q: 'אז למה הכי קרוב — 0, חצי או 1?', qh: `${k} קפיצות מ-0, ${n - k} קפיצות עד 1, וחצי נמצא באמצע.`,
+      say: `${E(FR(k, n))} ${best === 0 ? `ממש קרוב להתחלה — ${k === 1 ? 'קפיצה אחת' : `${k} קפיצות`} מ-0` : best === 2 ? `ממש קרוב לסוף — רק ${n - k === 1 ? 'קפיצה אחת' : `${n - k} קפיצות`} עד 1` : 'קרוב לאמצע — אל החצי'}. התשובה: ${O[best]} 🎉` });
+    ans = { choices: [['0', '12', '1'][best]] };
+  } else if (sp.mode === 'half') {
+    const { n, k } = sp, big = 2 * k > n;
+    if (n % 2 === 0) steps.push({ inputs: [n / 2], tpl: (v) => `חצי מ-${n} חלקים: ${v(0, n / 2)}`, q: `חצי מ-${n} חלקים = ? חלקים`, qh: E(`${n} ÷ 2`), say: `חצי מ-${n} חלקים הוא ${n / 2} חלקים.` });
+    steps.push({ inputs: [], choice: { opts: ['גדול מחצי', 'קטן מחצי'], c: big ? 0 : 1 }, line: `<b>${big ? 'גדול מחצי' : 'קטן מחצי'}</b>`, q: `${E(FR(k, n))} — גדול או קטן מחצי?`, qh: `חצי מ-${n} הוא ${halfOf(n)}. האם ${k} יותר?`, say: `${k} ${big ? 'גדול' : 'קטן'} מ-${halfOf(n)}, לכן ${E(FR(k, n))} <b>${big ? 'גדול מחצי' : 'קטן מחצי'}</b> 🎉` });
+    ans = { choices: [big ? 'גדול מחצי' : 'קטן מחצי'] };
+  } else if (sp.mode === 'sum1') {
+    const { a, d1, b, d2 } = sp, ca = cmpHalf(a, d1), cb = cmpHalf(b, d2);
+    const Lc = (d1 * d2) / gcdN(d1, d2), S = a * (Lc / d1) + b * (Lc / d2), big = S > Lc;
+    steps.push(halfStep(a, d1)); steps.push(halfStep(b, d2));
+    const sure = (ca >= 1 && cb >= 1) || (ca <= 1 && cb <= 1);
+    if (!sure) {
+      steps.push({ inputs: [Lc], tpl: (v) => `מכנה משותף: ${v(0, Lc)}`, q: 'אחד גדול ואחד קטן מחצי — צריך לבדוק. מכנה משותף?', qh: `המספר הכי קטן ש-${d1} וגם ${d2} נכנסים בו.`, say: `אחד גדול מחצי ואחד קטן — אי אפשר לדעת בלי לבדוק. מכנה משותף: ${Lc}.` });
+      steps.push({ inputs: [S], tpl: (v) => E(`${FR(a * (Lc / d1), Lc)} + ${FR(b * (Lc / d2), Lc)} = ${FR(v(0, S), Lc)}`), q: 'כמה יוצא יחד?', qh: `{הרחיבי|הרחב} {וחברי|וחבר} את המונים.`, say: `יחד: ${E(`${FR(S, Lc)}`)}. ${Lc} חלקים הם שלם אחד.` });
+    }
+    steps.push({ inputs: [], choice: { opts: ['גדול מ-1', 'קטן מ-1'], c: big ? 0 : 1 }, line: `<b>${big ? 'גדול מ-1' : 'קטן מ-1'}</b>`, q: 'אז הסכום — גדול או קטן מ-1?', qh: 'שני חצאים = שלם אחד.',
+      say: `${sure ? (ca >= 1 && cb >= 1 ? 'שניהם לפחות חצי, ואחד מהם יותר — יחד יותר משלם.' : 'שניהם לכל היותר חצי, ואחד מהם פחות — יחד פחות משלם.') : `${E(FR(S, Lc))} ${big ? 'יותר' : 'פחות'} מ-${E(FR(Lc, Lc))}.`} התשובה: <b>${big ? 'גדול מ-1' : 'קטן מ-1'}</b> 🎉` });
+    ans = { choices: [big ? 'גדול מ-1' : 'קטן מ-1'] };
+  } else {
+    const { w1, a, w2, b, d, near, opts } = sp, fs = a + b;
+    steps.push({ inputs: [w1 + w2], tpl: (v) => `שלמים: ${E(`${w1} + ${w2} = ${v(0, w1 + w2)}`)}`, q: 'שלמים לחוד', qh: E(`${w1} + ${w2}`), say: `שלמים: ${E(`${w1} + ${w2} = ${w1 + w2}`)}.` });
+    steps.push({ inputs: [fs], tpl: (v) => `שברים: ${E(`${FR(a, d)} + ${FR(b, d)} = ${FR(v(0, fs), d)}`)}`, q: 'שברים לחוד', qh: `המכנה נשאר ${d}.`, say: `שברים: ${E(`${FR(a, d)} + ${FR(b, d)} = ${FR(fs, d)}`)}${fs >= d ? ' — זה שלם אחד או יותר!' : ''}.` });
+    steps.push({ inputs: [], choice: { opts: opts.map(String), c: opts.indexOf(near) }, line: `בערך: <b>${near}</b>`, q: 'אז התוצאה הכי קרובה ל...?', qh: `${w1 + w2} ועוד ${E(FR(fs, d))}. ${E(FR(fs, d))} — קרוב ל-0, לשלם או ליותר משלם?`, say: `${w1 + w2} ועוד ${E(FR(fs, d))} — בערך <b>${near}</b> 🎉` });
+    ans = { choices: [String(near)] };
+  }
+  return { steps: stepsFin(steps), answer: ans };
+}
+function mountEst(slot, sp, mode) {
+  const D = buildEst(sp);
+  const fig = () => (sp.mode === 'near' ? numberLine({ max: 1, div: sp.n, mark: sp.k }) : sp.mode === 'half' ? fbar(sp.n, [...Array(sp.k).keys()], { width: 240, height: 44 }) : sp.mode === 'sum1' ? `${fbar(sp.d1, [...Array(sp.a).keys()], { width: 220, height: 30 })}<br>${fbar(sp.d2, [...Array(sp.b).keys()], { width: 220, height: 30 })}` : `<span class="m fbig" dir="ltr">${MXN(sp.w1, sp.a, sp.d)} + ${MXN(sp.w2, sp.b, sp.d)}</span>`);
+  mountStepper(slot, mode, { steps: D.steps, answer: D.answer, strip: null, board: simpleBoard(D, fig) });
+}
+
+// --- צלעות: מקבילות, מאונכות, סמוכות ---
+// spec: { op:'lines', mode:'two', kind, ang } | { op:'lines', mode:'click', pts, right, ask, ex, wrong:[[i,j]...] }
+const DEF3 = ['לא נפגשות אף פעם', 'נפגשות בזווית ישרה', 'יש להן קודקוד משותף'];
+const ASKI = { par: 0, perp: 1, adj: 2 }, ASKN = { par: 'מקבילות', perp: 'מאונכות', adj: 'סמוכות' };
+export function buildLines(sp) {
+  const steps = []; let ans;
+  if (sp.mode === 'two') {
+    const meet = sp.kind !== 'parallel', right = sp.kind === 'perp', O = ['מקבילים', 'מאונכים', 'לא מקבילים ולא מאונכים'], ci = sp.kind === 'parallel' ? 0 : right ? 1 : 2;
+    steps.push({ inputs: [], choice: { opts: ['כן', 'לא'], c: meet ? 0 : 1 }, line: `נפגשים? <b>${meet ? 'כן' : 'לא'}</b>`, q: 'האם הקווים נפגשים — או ייפגשו אם נמשיך אותם?', qh: '{דמייני|דמיין} שממשיכים את שני הקווים הרבה הלאה.', say: meet ? '<b>כן</b> — הם נפגשים (או ייפגשו אם נמשיך אותם).' : '<b>לא</b> — הם הולכים באותו כיוון, והמרחק ביניהם שווה תמיד.' });
+    if (meet) steps.push({ inputs: [], choice: { opts: ['כן', 'לא'], c: right ? 0 : 1 }, line: `זווית ישרה? <b>${right ? 'כן' : 'לא'}</b>`, q: 'האם יש ביניהם זווית ישרה?', qh: 'זווית ישרה מסומנת בריבוע קטן ⦜, כמו פינה של דף.', say: right ? '<b>כן</b> — יש ריבוע קטן: זווית ישרה.' : '<b>לא</b> — אין זווית ישרה ביניהם.' });
+    steps.push({ inputs: [], choice: { opts: O, c: ci }, line: `🏷️ <b>${O[ci]}</b>`, q: 'אז הקווים…', qh: 'לא נפגשים → מקבילים. נפגשים בזווית ישרה → מאונכים.', say: `${ci === 0 ? 'לא נפגשים אף פעם → <b>מקבילים</b>.' : ci === 1 ? 'נפגשים בזווית ישרה → <b>מאונכים</b>.' : 'נפגשים, אבל לא בזווית ישרה → <b>לא מקבילים ולא מאונכים</b>.'} 🎉` });
+    ans = { choices: [O[ci]] };
+  } else {
+    const nm = ASKN[sp.ask], pairName = (p) => p.map(sideName).join(' ו-');
+    steps.push({ inputs: [], choice: { opts: DEF3, c: ASKI[sp.ask] }, line: `${nm} = <b>${DEF3[ASKI[sp.ask]]}</b>`, q: `מה זה צלעות ${nm}?`, qh: 'מקבילות, מאונכות או סמוכות — כל אחת מתנהגת אחרת.', say: `צלעות ${nm} — ${DEF3[ASKI[sp.ask]]}.` });
+    const opts = [sp.ex, ...sp.wrong].map(pairName), c = 0;
+    const order = opts.map((o, i) => i).sort((x, y) => opts[x].localeCompare(opts[y], 'he'));
+    const O = order.map((i) => opts[i]);
+    steps.push({ inputs: [], choice: { opts: O, c: O.indexOf(pairName(sp.ex)) }, hl: sp.ex, line: `✔ <b>${pairName(sp.ex)}</b>`, q: `אילו שתי צלעות ${nm}?`, qh: sp.ask === 'adj' ? '{חפשי|חפש} שתי צלעות שנוגעות באותה פינה.' : sp.ask === 'perp' ? '{חפשי|חפש} ריבוע קטן בפינה — שתי הצלעות שלו מאונכות.' : '{חפשי|חפש} שתי צלעות באותו כיוון, שלא ייפגשו.',
+      say: `${pairName(sp.ex)} — ${sp.ask === 'adj' ? 'נוגעות באותו קודקוד' : sp.ask === 'perp' ? 'נפגשות בזווית ישרה' : 'באותו כיוון ולא נפגשות'}. 🎉` });
+    ans = { sides: sp.ex };
+  }
+  return { steps: stepsFin(steps), answer: ans };
+}
+function mountLines(slot, sp, mode) {
+  const D = buildLines(sp);
+  const fig = (shown) => (sp.mode === 'two' ? twoLines(sp.kind, sp.ang) : quad({ pts: sp.pts, rightAngles: sp.right, size: 200, highlight: shown >= D.steps.length - 1 ? sp.ex : [] }));
+  mountStepper(slot, mode, { steps: D.steps, answer: D.answer, strip: null, board: simpleBoard(D, fig) });
 }

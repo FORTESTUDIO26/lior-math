@@ -182,3 +182,25 @@ test('סדר פעולות שלב אחר שלב: תשובה נכונה ובחיר
   }
   assert.ok(n > 1500, String(n));
 });
+
+test('שברים (זיהוי, ישר, אומדן, מילוליות) וצלעות: תשובת השלבים = תשובת השאלה', async () => {
+  const m = await import('../js/vertical.js');
+  const strip = (h) => String(h).replace(/<[^>]+>/g, '').replace(/\s+/g, '').trim();
+  const cnt = {};
+  for (const sub of ['frac_identify', 'frac_numberline', 'frac_estimate', 'frac_word', 'geo_lines']) for (const L of [1, 2, 3]) for (let i = 0; i < 300; i++) {
+    const q = generate(sub, L); if (!q.vert) continue;
+    cnt[sub] = (cnt[sub] || 0) + 1;
+    const op = q.vert.op;
+    const D = op === 'frac' ? m.buildFrac(q.vert) : { fid: m.buildFid, nl: m.buildNL, est: m.buildEst, lines: m.buildLines }[op](q.vert);
+    const A = op === 'frac' ? { w: D.rw, n: D.rn, d: D.d } : D.answer, ctx = JSON.stringify(q.vert);
+    for (const s of D.steps) { assert.ok(s.say && s.q, ctx); if (s.choice) assert.ok(s.choice.c >= 0 && s.choice.opts[s.choice.c] !== undefined, ctx); else { assert.ok(s.inputs.length, ctx); s.inputs.forEach((v) => assert.match(String(v), /^\d+$/, ctx)); } assert.ok(!/undefined|NaN/.test(s.say + (s.tpl ? s.tpl((i, v) => v) : '')), ctx); }
+    const k = q.answer.kind;
+    if (k === 'frac') assert.equal((A.w * A.d + A.n) * q.answer.q, q.answer.p * A.d, ctx);
+    else if (k === 'num') assert.equal(A, q.answer.value, ctx);
+    else if (k === 'shade') assert.equal(A.shade, q.answer.count, ctx);
+    else if (k === 'nl') assert.equal(A.tick, q.answer.tick, ctx);
+    else if (k === 'sides') assert.ok(q.answer.pairs.some((p) => p.join() === [...A.sides].sort().join()), ctx);
+    else if (k === 'mc') assert.equal(strip(q.choices[q.answer.correct]), strip(A.choices[0]), ctx);
+  }
+  for (const s of ['frac_identify', 'frac_numberline', 'frac_estimate', 'frac_word', 'geo_lines']) assert.ok(cnt[s] > 200, s + ' ' + cnt[s]);
+});
