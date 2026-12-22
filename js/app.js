@@ -179,55 +179,44 @@ function home() {
   const rec = recommend(), prog = overall();
   const medals = MEDALS.filter((m) => S.medals[m.id]);
   const cards = [
-    ...TOPICS.map((t) => ({ href: `#/topic/${t.id}`, emoji: temo(t), title: t.title, cls: t.cls, sub: `${t.subs.length} נושאים · ${Math.round(t.subs.reduce((a, s) => a + subProgress(s), 0) / t.subs.length)}%` })),
+    ...TOPICS.map((t) => ({ href: `#/topic/${t.id}`, emoji: temo(t), title: t.title, cls: t.cls, sub: `${Math.round(t.subs.reduce((a, s) => a + subProgress(s), 0) / t.subs.length)}%` })),
     { href: '#/topic/tricks', emoji: '🪄', title: 'טריקים', cls: 'lilac', sub: `בונוס · ${BONUS.subs.length} נושאים · ${Math.round(BONUS.subs.reduce((a, s) => a + subProgress(s), 0) / BONUS.subs.length)}%` },
-    { href: '#/exam', emoji: '🏆', title: 'מבחן לדוגמה', cls: 'gold', sub: '20 שאלות · בלי הגבלת זמן' },
+    { href: '#/exam', emoji: '🏆', title: 'מבחן לדוגמה', cls: 'gold', sub: 'בלי הגבלת זמן' },
     { href: '#/review', emoji: '⭐', title: 'התרגילים שכדאי לי לחזק', cls: 'lilac', sub: S.review.length ? `${S.review.length} תרגילים מחכים` : 'עוד אין — מעולה!' },
     { href: '#/achievements', emoji: '🥇', title: 'ההישגים שלי', cls: 'pink', sub: `${medals.length} מדליות · האימונים שלי` },
     { href: '#table', emoji: '🔢', title: 'לוח הכפל שלי', cls: 'blue', sub: 'תמיד כאן בשבילך', table: true },
     { href: '#/print', emoji: '🖨️', title: 'דף עבודה להדפסה', cls: 'pink', sub: 'תרגול על נייר + דף תשובות' },
   ];
+  const go1 = S.last && S.last.hash !== '#/' && !/^#\/(exam\/results|welcome|profile)/.test(S.last.hash) ? { href: S.last.hash, t: '▶ להמשיך', s: S.last.label } : rec.sub ? { href: `#/go/${rec.sub}`, t: '✨ {בואי|בוא} נתרגל', s: SUBS[rec.sub].title } : { href: '#/exam', t: '🏆 למבחן לדוגמה', s: '' };
   app.innerHTML = `
-  <div class="home-top"><button class="prof-chip snd-chip" id="snd" type="button" aria-label="${soundOn() ? 'השתקת צלילים' : 'הפעלת צלילים'}">${soundOn() ? '🔊' : '🔇'}</button><a class="prof-chip" href="#/profile" aria-label="החלפת משתמש והגדרות"><span>${AV[cur().g]}</span> {N} · החלפה</a></div>
+  <div class="home-top"><button class="prof-chip snd-chip" id="snd" type="button" aria-label="${soundOn() ? 'השתקת צלילים' : 'הפעלת צלילים'}">${soundOn() ? '🔊' : '🔇'}</button><button class="prof-chip" type="button" data-table="1" aria-label="לוח הכפל שלי">🔢 לוח הכפל</button><a class="prof-chip" href="#/profile" aria-label="החלפת משתמש והגדרות"><span>${AV[cur().g]}</span> {N}</a></div>
   <div class="class-banner" role="note"><span class="cb-ico">🏆</span><span>אפליקציה לתלמידי ותלמידות<br><b>כיתה ה׳1 האלופים</b></span><span class="cb-ico">🏆</span></div>
   <section class="hero">
     ${sparkles()}
     <div class="hero-art">${theme().hero('leap')}</div>
     <div class="hero-text">
-      <p class="app-name">{N} {אלופת|אלוף} החשבון {E}</p>
       <h1>היי {N}, {אלופה|אלוף} שלי! {E}</h1>
       <p class="lead">{מוכנה|מוכן} לאימון של היום?</p>
     </div>
   </section>
   <div id="countdown"></div>
-  <section class="stats">
-    <div class="stat"><span class="stat-ico">⭐</span><b>${S.stars}</b><small>כוכבים</small></div>
-    <div class="stat"><span class="stat-ico">🏅</span><b>${medals.length}</b><small>מדליות</small></div>
-    <div class="stat prog"><div class="ring" style="--p:${prog}"><b>${prog}%</b></div><small>ההתקדמות שלי</small></div>
-  </section>
-  ${medals.length ? `<div class="medal-strip">${medals.map((m) => `<span title="${m.name}">${medalSVG(m.tone, m.icon, 38)}</span>`).join('')}</div>` : ''}
-  <section class="today">
-    ${S.last && S.last.hash !== '#/' ? `<a class="btn primary big wide" href="${S.last.hash}">▶ להמשיך מאיפה שעצרתי <small>(${S.last.label})</small></a>` : ''}
-    <div class="card rec">
-      <div class="rec-ico">💡</div>
-      <div><h3>ההמלצה שלי להיום</h3>${rec.sub ? `<p><b>${SUBS[rec.sub].title}</b> — ${rec.why}</p><a class="btn primary" href="#/sub/${rec.sub}">{בואי|בוא} נתחיל ✨</a>` : `<p>${rec.why}</p><a class="btn soft" href="#/exam">למבחן לדוגמה 🏆</a>`}</div>
-    </div>
-  </section>
-  ${ribbonDivider()}
-  <h2 class="sec-title">הנושאים למבחן</h2>
+  <a class="btn primary big wide go1" href="${go1.href}">${go1.t}${go1.s ? ` <small>${go1.s}</small>` : ''}</a>
+  <div class="mini-stats"><span>⭐ ${S.stars}</span><span>🏅 ${medals.length}</span><span>📈 ${prog}%</span></div>
   <section class="grid cards">
     ${cards.slice(0, TOPICS.length).concat(cards.filter((c) => c.href === '#/exam')).map((c) => `<a class="tcard ${c.cls}" href="${c.href}"><span class="tc-emoji">${c.emoji}</span><span class="tc-title">${c.title}</span><span class="tc-sub">${c.sub}</span></a>`).join('')}
   </section>
-  <section class="mini-cards">
-    ${cards.slice(TOPICS.length).filter((c) => c.href !== '#/exam').map((c) => `<a class="mcard ${c.cls}" href="${c.href}" ${c.table ? 'data-table="1"' : ''}><span class="tc-emoji">${c.emoji}</span><span><b>${c.title}</b><small>${c.sub}</small></span></a>`).join('')}
-  </section>
-  <footer class="foot">
-    <div class="foot-art">${theme().minis.map((f) => f('mini')).join('')}</div>
-    <p>ההתקדמות נשמרת במכשיר הזה בלבד</p>
-    <a class="btn link" href="#/profile">⚙️ שינוי שם ועיצוב · הוספת ילד או ילדה</a>
-    <button class="btn link" id="reset">איפוס ההתקדמות של {N}</button>
-  </footer>`;
-  $('[data-table]').onclick = (e) => { e.preventDefault(); openTable(); };
+  <details class="more-menu">
+    <summary>➕ עוד</summary>
+    <section class="mini-cards">
+      ${cards.slice(TOPICS.length).filter((c) => c.href !== '#/exam' && !c.table).map((c) => `<a class="mcard ${c.cls}" href="${c.href}"><span class="tc-emoji">${c.emoji}</span><span><b>${c.title}</b><small>${c.sub}</small></span></a>`).join('')}
+    </section>
+    <div class="foot">
+      <a class="btn link" href="#/profile">⚙️ שינוי שם ועיצוב · הוספת ילד או ילדה</a>
+      <button class="btn link" id="reset">איפוס ההתקדמות של {N}</button>
+      <p class="small">ההתקדמות נשמרת במכשיר הזה בלבד</p>
+    </div>
+  </details>`;
+  $$('[data-table]').forEach((b) => (b.onclick = (e) => { e.preventDefault(); openTable(); }));
   $('#reset').onclick = () => { if (confirm('למחוק את כל ההתקדמות, הכוכבים והמדליות? אי אפשר לבטל.')) { S = DEF(); save(); render(); } };
   tickCountdown();
 }
@@ -250,38 +239,26 @@ route(/^#\/topic\/(\w+)$/, (tid) => {
   const t = [...TOPICS, BONUS].find((x) => x.id === tid); if (!t) return go('#/');
   app.innerHTML = `${topbar(`${temo(t)} ${t.title}`)}
   ${t.bonus ? '<p class="intro bonus-note">🪄 <b>פרק בונוס.</b> הטריקים לא חלק מרשימת המורה ולא יופיעו במבחן — הם פשוט עוזרים לחשב מהר ובקלות.</p>' : ''}
-  <p class="intro">{בחרי|בחר} נושא. בכל נושא יש שלושה שלבים: <b>{בואי|בוא} נלמד 📖</b>, <b>{בואי|בוא} נתרגל יחד 💕</b> ו<b>עכשיו {את|אתה} {האלופה|האלוף} 🏅</b>.</p>
-  <section class="sublist">${t.subs.map((s, i) => { const st = subStat(s), p = subProgress(s); return `<a class="subcard ${t.cls}" href="#/sub/${s}"><span class="sc-num">${i + 1}</span><span class="sc-body"><b>${SUBS[s].title}</b><span class="bar"><i style="width:${p}%"></i></span><small>${mastered(s) ? '🏆 {שולטת|שולט} בנושא!' : st.rounds ? `⭐ הציון הכי טוב: ${st.best}%` : st.learned ? '📖 למדת — אפשר להתאמן' : 'עוד לא התחלת'}</small></span><span class="sc-go">←</span></a>`; }).join('')}</section>`;
+  <p class="intro">{בחרי|בחר} נושא — ומתחילים לתרגל ✨</p>
+  <section class="sublist">${t.subs.map((s, i) => { const st = subStat(s), p = subProgress(s); return `<a class="subcard ${t.cls}" href="#/go/${s}"><span class="sc-num">${i + 1}</span><span class="sc-body"><b>${SUBS[s].title}</b><span class="bar"><i style="width:${p}%"></i></span><small>${mastered(s) ? '🏆 {שולטת|שולט} בנושא!' : st.rounds ? `⭐ הציון הכי טוב: ${st.best}%` : st.learned ? '📖 למדת — אפשר להתאמן' : 'עוד לא התחלת'}</small></span><span class="sc-go">←</span></a>`; }).join('')}</section>`;
 });
 
 // =================== מסך תת-נושא ===================
-route(/^#\/sub\/(\w+)$/, (sub) => {
-  if (!SUBS[sub]) return go('#/');
-  const t = topicOf(sub), st = subStat(sub), lv = levelOf(sub);
-  app.innerHTML = `${topbar(SUBS[sub].title, `#/topic/${t.id}`)}
-  <section class="stages">
-    <a class="stage s1" href="#/learn/${sub}"><span class="st-ico">📖</span><span><b>שלב ראשון – {בואי|בוא} נלמד</b><small>הסבר קצר, המחשה ודוגמה פתורה</small></span>${st.learned ? '<span class="st-done">✔</span>' : ''}</a>
-    <div class="prac-box">
-    <div class="lv-pick"><span>רמת התרגול:</span><div class="lv-row">${[1, 2, 3].map((l) => `<button class="lv ${l === lv ? 'on' : ''}" data-lv="${l}" aria-pressed="${l === lv}"><span>${LEVELS[l].icon}</span>${LEVELS[l].name}</button>`).join('')}</div></div>
-    <a class="stage s2" href="#/practice/${sub}/guided/${lv}"><span class="st-ico">💕</span><span><b>שלב שני – {בואי|בוא} נתרגל יחד</b><small>5 תרגילים עם רמזים ועזרה בכל שלב</small></span>${st.guided ? '<span class="st-done">✔</span>' : ''}</a>
-    <a class="stage s3" href="#/practice/${sub}/champ/${lv}"><span class="st-ico">🏅</span><span><b>שלב שלישי – עכשיו {את|אתה} {האלופה|האלוף}</b><small>8 תרגילים לבד${st.rounds ? ` · הכי טוב: ${st.best}%` : ''}</small></span>${st.rounds ? '<span class="st-done">✔</span>' : ''}</a>
-    </div>
-  </section>`;
-  $$('.lv').forEach((b) => (b.onclick = () => { S.level[sub] = Number(b.dataset.lv); save(); render(); }));
-});
+route(/^#\/sub\/(\w+)$/, (sub) => go(SUBS[sub] ? `#/go/${sub}` : '#/'));
+route(/^#\/go\/(\w+)$/, (sub) => startPractice({ sub, mode: 'play', level: levelOf(sub) }));
 
 // =================== בואי נלמד ===================
 route(/^#\/learn\/(\w+)$/, (sub) => {
   const L = LEARN[sub]; if (!L) return go('#/');
   setLast(`${SUBS[sub].title} – {בואי|בוא} נלמד`);
-  app.innerHTML = `${topbar(`📖 ${SUBS[sub].title}`, `#/sub/${sub}`)}
+  app.innerHTML = `${topbar(`📖 ${SUBS[sub].title}`, `#/go/${sub}`)}
   <article class="card learn">
     <p class="big-intro">${L.intro}</p>
     <ul class="points">${L.points.map((p) => `<li>${p}</li>`).join('')}</ul>
   </article>
   ${L.demo ? `<article class="card demo"><h3>✨ {נסי|נסה} בעצמך</h3><div id="demo"></div></article>` : ''}
   ${L.example ? `<article class="card example"><h3>{E} דוגמה פתורה שלב אחר שלב</h3>${L.example}</article>` : ''}
-  <div class="learn-next"><a class="btn primary big" href="#/practice/${sub}/guided/${levelOf(sub)}">{בואי|בוא} נתרגל יחד 💕</a></div>`;
+  <div class="learn-next"><a class="btn primary big" href="#/go/${sub}">לתרגול ✏️</a></div>`;
   subStat(sub).learned = true; save();
   if (L.demo) DEMOS[L.demo]($('#demo'));
 });
@@ -466,13 +443,13 @@ route(/^#\/review$/, reviewHome);
 function startPractice({ sub, mode, level }) {
   if (!SUBS[sub]) return go('#/');
   let ses = S.session;
-  if (!ses || ses.sub !== sub || ses.mode !== mode || ses.level !== level || ses.done) {
+  if (!ses || ses.sub !== sub || ses.mode !== mode || (mode !== 'play' && ses.level !== level) || ses.done) {
     const n = mode === 'guided' ? 5 : 8;
-    ses = { sub, mode, level, qs: makeRound(sub, level, n), i: 0, st: [], done: false };
+    ses = mode === 'play' ? { sub, mode, level, n: 8, qs: makeRound(sub, level, 1), i: 0, st: [], done: false } : { sub, mode, level, qs: makeRound(sub, level, n), i: 0, st: [], done: false };
     S.session = ses; save();
   }
   S.level[sub] = level;
-  setLast(`${SUBS[sub].title} – ${mode === 'guided' ? '{בואי|בוא} נתרגל יחד' : 'עכשיו {את|אתה} {האלופה|האלוף}'}`);
+  setLast(mode === 'play' ? SUBS[sub].title : `${SUBS[sub].title} – ${mode === 'guided' ? '{בואי|בוא} נתרגל יחד' : 'עכשיו {את|אתה} {האלופה|האלוף}'}`);
   practiceView(ses);
 }
 function reviewHome() {
@@ -486,16 +463,17 @@ function reviewHome() {
 }
 function practiceView(ses) {
   const isReview = ses.mode === 'review';
-  const title = ses.fix ? '🔧 תיקון המבחן' : isReview ? '⭐ לחזק' : `${ses.mode === 'guided' ? '💕' : '🏅'} ${SUBS[ses.sub].title}`;
-  const back = ses.fix ? '#/exam/results' : isReview ? '#/' : `#/sub/${ses.sub}`;
+  const play = ses.mode === 'play', total = ses.n || ses.qs.length, steps = ses.mode === 'guided' || play || ses.fix;
+  const title = ses.fix ? '🔧 תיקון המבחן' : isReview ? '⭐ לחזק' : play ? SUBS[ses.sub].title : `${ses.mode === 'guided' ? '💕' : '🏅'} ${SUBS[ses.sub].title}`;
+  const back = ses.fix ? '#/exam/results' : isReview ? '#/' : play ? `#/topic/${topicOf(ses.sub).id}` : `#/sub/${ses.sub}`;
   const q = ses.qs[ses.i];
   const qs = (ses.st[ses.i] ||= { tries: 0, hint: 0, solved: false, first: null, resp: null, stepAt: 0, sol: false });
   app.innerHTML = `${topbar(title, back)}
-  <div class="round-dots" aria-label="התקדמות">${ses.qs.map((_, i) => `<span class="${i === ses.i ? 'cur' : ''} ${ses.st[i]?.solved ? (ses.st[i].first ? 'ok' : 'soft') : ''}"></span>`).join('')}</div>
-  <article class="card qcard" id="qcard">
-    <div class="qmeta"><span>${ses.fix ? '🔧 תיקון' : isReview ? 'התרגילים שכדאי לי לחזק' : ses.mode === 'guided' ? '{בואי|בוא} נתרגל יחד 💕' : 'עכשיו {את|אתה} {האלופה|האלוף} 🏅'} · תרגיל ${ses.i + 1} מתוך ${ses.qs.length}</span>${q.level ? `<span class="lvchip">${LEVELS[q.level].icon} ${LEVELS[q.level].name}</span>` : `<span class="lvchip">${SUBS[q.sub].title}</span>`}</div>
+  <div class="round-dots" aria-label="התקדמות">${Array.from({ length: total }, (_, i) => `<span class="${i === ses.i ? 'cur' : ''} ${ses.st[i]?.solved ? (ses.st[i].first ? 'ok' : 'soft') : ''}"></span>`).join('')}</div>
+  <article class="card qcard ${q.vert ? 'via-steps' : ''} ${play ? 'simple' : ''}" id="qcard">
+    <div class="qmeta"><span>${play ? `תרגיל ${ses.i + 1} מתוך ${total}` : ses.fix ? '🔧 תיקון' : isReview ? 'התרגילים שכדאי לי לחזק' : ses.mode === 'guided' ? '{בואי|בוא} נתרגל יחד 💕' : 'עכשיו {את|אתה} {האלופה|האלוף} 🏅'} ${play ? '' : ` · תרגיל ${ses.i + 1} מתוך ${ses.qs.length}`}</span>${q.level ? `<span class="lvchip">${LEVELS[q.level].icon} ${LEVELS[q.level].name}</span>` : `<span class="lvchip">${SUBS[q.sub].title}</span>`}</div>
     <div id="qbox"></div>
-    ${q.vert ? `<div class="nb-box" id="nbbox"><h4>${['fid', 'nl', 'est', 'lines'].includes(q.vert.op) ? `🔍 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'order' ? `🔍 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, פעולה אחרי פעולה:' : 'פתרון פעולה אחרי פעולה:'}` : q.vert.op === 'chart' ? `📊 ${ses.mode === 'guided' ? '{בואי|בוא} נקרא יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'rect' ? `📐 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'quad' ? `🔍 {בואי|בוא} נבלוש יחד — מה הצורה?` : q.vert.op === 'frac' ? `🍕 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'dist' ? `✂️ ${ses.mode === 'guided' ? '{בואי|בוא} נפרק יחד, שלב אחר שלב:' : '{מפרקות|מפרקים} {ופותרות|ופותרים}:'}` : `📒 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד במאונך, שלב אחר שלב:' : 'המחברת שלי — {פותרות|פותרים} במאונך:'}`}</h4>${vertSlot(q.vert, ses.mode === 'guided' || ses.fix ? 'solve' : 'interactive')}</div>` : ''}
+    ${q.vert ? `<div class="nb-box" id="nbbox"><h4>${['fid', 'nl', 'est', 'lines'].includes(q.vert.op) ? `🔍 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'order' ? `🔍 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, פעולה אחרי פעולה:' : 'פתרון פעולה אחרי פעולה:'}` : q.vert.op === 'chart' ? `📊 ${ses.mode === 'guided' ? '{בואי|בוא} נקרא יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'rect' ? `📐 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'quad' ? `🔍 {בואי|בוא} נבלוש יחד — מה הצורה?` : q.vert.op === 'frac' ? `🍕 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד, שלב אחר שלב:' : 'פתרון שלב אחר שלב:'}` : q.vert.op === 'dist' ? `✂️ ${ses.mode === 'guided' ? '{בואי|בוא} נפרק יחד, שלב אחר שלב:' : '{מפרקות|מפרקים} {ופותרות|ופותרים}:'}` : `📒 ${ses.mode === 'guided' ? '{בואי|בוא} נפתור יחד במאונך, שלב אחר שלב:' : 'המחברת שלי — {פותרות|פותרים} במאונך:'}`}</h4>${vertSlot(q.vert, steps ? 'solve' : 'interactive')}</div>` : ''}
     ${ses.mode === 'guided' ? '<div id="guided"></div>' : ''}
     <div class="feedback" id="fb" aria-live="polite"></div>
     <div class="hintbox" id="hints"></div>
@@ -508,13 +486,20 @@ function practiceView(ses) {
         <button class="btn soft sm" id="explain">📖 {תסבירי|תסביר} לי איך פותרים</button>
         <button class="btn soft sm" id="retry" hidden>🔄 {נסי|נסה} שוב</button>
       </div>
+      ${play && LEARN[ses.sub] ? `<a class="btn link sm howto" href="#/learn/${ses.sub}">📖 איך עושים?</a>` : ''}
     </div>
   </article>
-  <div class="bottom-nav"><a class="btn ghost" href="${back}">↩ חזרה לתפריט</a></div>`;
+  ${play ? '' : `<div class="bottom-nav"><a class="btn ghost" href="${back}">↩ חזרה לתפריט</a></div>`}`;
   const qbox = $('#qbox');
   const nbb = $('#nbbox');
+  const viaSteps = !!q.vert;
   if (nbb) nbb.addEventListener('vert-solved', (e) => {
     if (qs.solved) return;
+    fillFromSteps(e);
+    if (viaSteps) { if (qs.first === null) qs.first = e.detail.clean !== false; setTimeout(() => { $('#check').click(); $('#fb').scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); }
+  });
+  function fillFromSteps(e) {
+    const toast = viaSteps ? () => {} : toastMsg;
     const ans = e.detail.answer;
     if (ans && ans.shade !== undefined) {
       const ps = $$('#qbox .part'); if (!ps.length || $$('#qbox .part.on').length) return;
@@ -559,13 +544,14 @@ function practiceView(ses) {
       toast('📝 סימנו את התשובה מהמחברת — {לחצי|לחץ} "{בדקי|בדוק} תשובה"');
       ch.scrollIntoView({ block: 'center' });
     }
-  });
+  }
   const draw = () => renderQuestion(q, qbox, { resp: qs.resp, locked: qs.solved, onChange: (r) => { qs.resp = r; saveSes(); }, onEnter: () => $('#check').click() });
-  const saveSes = () => { if (!isReview) { S.session = ses; save(); } };
+  const saveSes = () => { if (!isReview && !ses.fix) { S.session = ses; save(); } };
   draw();
-  const showHints = () => { $('#hints').innerHTML = q.hints.slice(0, qs.hint).map((h, i) => `<div class="hint"><b>רמז ${i + 1}:</b> ${h}</div>`).join(''); $('#hint').disabled = qs.hint >= q.hints.length; };
+  const showHints = () => { $('#hints').innerHTML = q.hints.slice(0, qs.hint).map((h, i) => `<div class="hint"><b>רמז ${i + 1}:</b> ${h}</div>`).join(''); $('#hint').disabled = play ? qs.sol : qs.hint >= q.hints.length; if (play && qs.hint >= q.hints.length) $('#hint').textContent = '📖 איך פותרים?'; };
   const showSol = () => { if (qs.sol) $('#sol').innerHTML = `<div class="solution"><h4>📖 כך פותרים:</h4>${q.solution}<p class="ans-line">התשובה הנכונה: <b>${q.answerText}</b></p></div>`; };
   if (ses.mode === 'guided' && qs.hint === 0 && !q.vert && !(q.steps && q.steps.length)) qs.hint = 1;
+  if (play) { $('#explain').hidden = true; if (q.vert) $('#hint').hidden = true; }
   showHints(); showSol();
   if (qs.solved) lockUI(true);
   // תרגול מודרך — צעדים
@@ -597,7 +583,7 @@ function practiceView(ses) {
     }
   }
   function lockUI(solved) { $('#check').disabled = true; $('#check').hidden = true; $('#retry').hidden = true; $('#next').classList.add('pulse'); if (solved) qbox.classList.add('locked'); }
-  $('#hint').onclick = () => { qs.hint = Math.min(q.hints.length, qs.hint + 1); showHints(); saveSes(); };
+  $('#hint').onclick = () => { if (play && qs.hint >= q.hints.length) { qs.sol = true; showSol(); $('#sol').scrollIntoView({ block: 'nearest' }); } else { qs.hint = Math.min(q.hints.length, qs.hint + 1); showHints(); } if (play) $('#hint').disabled = qs.sol; saveSes(); };
   $('#explain').onclick = () => { qs.sol = true; showSol(); saveSes(); $('#sol').scrollIntoView({ block: 'nearest' }); };
   $('#retry').onclick = () => { qs.resp = null; $('#fb').innerHTML = ''; $('#retry').hidden = true; draw(); saveSes(); };
   $('#check').onclick = () => {
@@ -616,20 +602,27 @@ function practiceView(ses) {
       if (qs.tries === 1 && !isReview && !S.review.some((x) => x.prompt === q.prompt && x.visual === q.visual)) { S.review.push(q); if (S.review.length > 40) S.review.shift(); }
       qs.hint = Math.min(q.hints.length, qs.hint + 1); showHints();
       $('#fb').innerHTML = `<div class="fb soft">${pick(ENCOURAGE)}${qs.tries >= 2 ? ' <br><small>רוצה לראות איך פותרים? {לחצי|לחץ} על "{תסבירי|תסביר} לי איך פותרים" 📖</small>' : ''}</div>`;
-      $('#retry').hidden = false;
-      if (qs.tries >= 2 && !qs.sol) $('#explain').classList.add('pulse');
+      if (play) { $('#fb').innerHTML = `<div class="fb soft">${pick(ENCOURAGE)}</div>`; if (qs.tries >= 2 && !qs.sol) $('#hint').classList.add('pulse'); }
+      else { $('#retry').hidden = false; if (qs.tries >= 2 && !qs.sol) $('#explain').classList.add('pulse'); }
     }
     saveSes(); save(); checkMedals();
   };
   function renderGuidedSolved() { if (ses.mode === 'guided' && q.steps) { qs.stepAt = q.steps.length; renderGuided(); } }
+  if (play) $('#next').textContent = ses.i < total - 1 ? 'הבא ←' : 'סיום 🏁';
   $('#next').onclick = () => {
     if (!qs.solved && qs.first === null) qs.first = false; // דילוג — לא מורידים כוכבים
-    if (ses.i < ses.qs.length - 1) { ses.i++; saveSes(); practiceView(ses); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    if (play && ses.i < total - 1 && ses.qs.length <= ses.i + 1) {
+      const lv0 = q.level || ses.level, nl = qs.first ? Math.min(3, lv0 + 1) : qs.solved ? lv0 : Math.max(1, lv0 - 1);
+      ses.level = nl; S.level[ses.sub] = nl;
+      let nq; for (let k = 0; k < 15; k++) { nq = makeRound(ses.sub, nl, 1)[0]; if (!ses.qs.some((x) => x.prompt === nq.prompt && x.visual === nq.visual)) break; }
+      ses.qs.push(nq);
+    }
+    if (ses.i < total - 1) { ses.i++; saveSes(); practiceView(ses); window.scrollTo({ top: 0, behavior: 'smooth' }); }
     else finishRound(ses);
   };
 }
 function finishRound(ses) {
-  const n = ses.qs.length, ok = ses.st.filter((s) => s && s.first).length, solved = ses.st.filter((s) => s && s.solved).length;
+  const n = ses.n || ses.qs.length, ok = ses.st.filter((s) => s && s.first).length, solved = ses.st.filter((s) => s && s.solved).length;
   const pct = Math.round((ok / n) * 100);
   let bonus = 0;
   if (ses.mode !== 'review') {
@@ -642,7 +635,7 @@ function finishRound(ses) {
   if (up) S.level[ses.sub] = ses.level + 1;
   save();
   const msg = pct >= 90 ? 'ביצוע של {אלופה|אלוף}! 🏆' : pct >= 70 ? 'אימון מצוין! {E}' : pct >= 40 ? 'יפה מאוד! עוד קצת אימון {ותגיעי|ותגיע} לשם 💜' : 'כל אימון מקדם אותך! 🌸';
-  const back = ses.fix ? '#/exam/results' : ses.mode === 'review' ? '#/' : `#/sub/${ses.sub}`;
+  const back = ses.fix ? '#/exam/results' : ses.mode === 'review' ? '#/' : ses.mode === 'play' ? `#/topic/${topicOf(ses.sub).id}` : `#/sub/${ses.sub}`;
   app.innerHTML = `${topbar(ses.fix ? 'סיימנו לתקן' : 'סיום אימון', back)}
   <section class="card center finish">
     ${theme().mid[0]('leap mid')}
@@ -851,6 +844,7 @@ document.addEventListener('click', (e) => { if (e.target.closest('#fab')) openTa
 document.addEventListener('open-table', (e) => openTable(e.detail || {}));
 
 // =================== אפקטים ===================
+const toastMsg = (m) => toast(m);
 function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.classList.add('show'), 10); setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 2200); }
 function sparkle(el) {
   if (!el) return; const r = el.getBoundingClientRect();

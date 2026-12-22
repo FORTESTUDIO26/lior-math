@@ -599,3 +599,21 @@ html { scroll-padding-top: 76px; }
 /* פריטה: המספר הקטן הקודם נשאר — מחוק, כמו במחברת */
 .nc.hasold { position: relative; overflow: visible; }
 .nc .oldv { position: absolute; top: -0.85em; left: 50%; transform: translateX(-50%); font-size: .8em; font-weight: 700; color: #000; opacity: .7; text-decoration: line-through; text-decoration-thickness: 2px; line-height: 1; pointer-events: none; z-index: 2; }
+/* ---- v19: פישוט ---- */
+.go1 { display: flex; flex-direction: column; gap: 2px; margin: 14px 0 8px; font-size: 1.25rem; }
+.go1 small { font-weight: 600; font-size: .85rem; }
+.mini-stats { display: flex; justify-content: center; gap: 18px; font-weight: 700; margin: 4px 0 14px; }
+.more-menu { margin: 16px 0 8px; background: rgba(255,255,255,.7); border-radius: 18px; padding: 10px 12px; }
+.more-menu > summary { cursor: pointer; font-weight: 700; text-align: center; list-style: none; padding: 6px; }
+.more-menu > summary::-webkit-details-marker { display: none; }
+.more-menu .foot { text-align: center; margin-top: 8px; }
+.home-top { flex-wrap: wrap; }
+.howto { display: block; margin: 6px auto 0; text-align: center; }
+/* תרגיל: מקום אחד לתשובה */
+.via-steps #qbox .answer, .via-steps #check { display: none !important; }
+.via-steps #qbox .visual.inter { pointer-events: none; }
+/* תרגיל פשוט: בלי פס צעדים ובלי "רק להסתכל" */
+.qcard .vcycle, .qcard [data-a=stopsolve] { display: none !important; }
+.qcard.simple .qmeta { justify-content: center; }
+.via-steps #qbox .visual { display: none !important; }
+.qcard.simple .nb-box > h4 { display: none; }
