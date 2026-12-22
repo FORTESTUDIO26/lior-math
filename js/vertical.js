@@ -250,6 +250,7 @@ export function buildVert(spec) {
   if (op === 'mul') return buildMul(a, b);
   if (op === 'add') return buildAdd(a, b);
   if (op === 'sub') return buildSub(a, b);
+  if (op === 'frac') { const D = buildFrac(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: x.inputs.map((v) => ({ v })) })) }, answer: { w: D.rw, n: D.rn, d: D.d } }; }
   if (op === 'dist') { const D = buildDist(spec); return { sheet: { steps: D.steps.map((x) => ({ ...x, inputs: x.inputs.map((v) => ({ v })) })) }, answer: D.res }; }
   if (op === 'ldiv') return fin(buildLongDiv(a, b));
   if (op === 'sdiv') return fin(buildShortDiv(a, b));
@@ -321,6 +322,7 @@ export function mountVert(slot, hooks = {}) {
   if (slot.dataset.ready) return; slot.dataset.ready = '1';
   const spec = JSON.parse(slot.dataset.vert), mode = slot.dataset.mode || 'full';
   if (spec.op === 'dist') return mountDist(slot, spec, mode);
+  if (spec.op === 'frac') return mountFrac(slot, spec, mode);
   const { sheet: sh, answer: ANS } = buildVert(spec);
   const N = sh.steps.length;
   const st = { shown: mode === 'full' ? N - 1 : -1, solving: mode === 'solve', vals: {}, errs: null, msg: '', tries: 0, scratch: mode === 'scratch' };
@@ -493,6 +495,144 @@ function mountDist(slot, spec, mode) {
       } else {
         st.tries++; st.errs = new Set(wrong.map(String)); wrong.forEach((i) => { st.vals[i] = ''; });
         st.msg = st.tries >= 2 ? `רמז: ${ltr(step.say)}` : 'כמעט! {נסי|נסה} שוב 💕'; st.msgCls = 'soft';
+      }
+    }
+    draw();
+  };
+  draw();
+}
+
+// ---------------- שברים: שלב אחר שלב ----------------
+// spec: { op: 'frac', x: [w, n, d], y: [w, n, d], o: '+' | '-' }
+const gcdN = (a, b) => (b ? gcdN(b, a % b) : a);
+const FR = (n, d) => `<span class="fr"><span class="fn">${n}</span><span class="fd">${d}</span></span>`;
+const E = (h) => `<span class="m" dir="ltr">${h}</span>`;
+const MXN = (w, n, d) => (n === 0 ? `${w}` : w === 0 ? FR(n, d) : `<span class="mx">${w}${FR(n, d)}</span>`);
+const fbarS = (parts, k, cls) => {
+  const W = 240, H = 28, pw = W / parts; let s = `<svg class="fbar ${cls || ''}" viewBox="-2 -2 ${W + 4} ${H + 4}" width="${W}" height="${H}" aria-hidden="true">`;
+  for (let i = 0; i < parts; i++) s += `<rect x="${(i * pw).toFixed(2)}" y="0" width="${pw.toFixed(2)}" height="${H}" fill="${i < k ? 'var(--lilacM)' : '#fff'}" stroke="#000" stroke-width="1.5"/>`;
+  return s + '</svg>';
+};
+export function buildFrac({ x, y, o }) {
+  const [w1, n1, d1] = x, [w2, n2, d2] = y, sym = o === '+' ? '+' : '−';
+  const L = (d1 * d2) / gcdN(d1, d2), k1 = L / d1, k2 = L / d2;
+  let A = n1 * k1, B = n2 * k2, W1 = w1;
+  const steps = [];
+  const one = w1 === 1 && n1 === 0 && w2 === 0; // השלמה לשלם: 1 − שבר
+  const S = (o2) => { o2.inputs = o2.inputs.map(String); steps.push(o2); return o2; };
+  // תבניות: v(i, value) מחזיר ערך או משבצת
+  if (d1 !== d2) S({ title: 'מכנה משותף', phase: 0, inputs: [L], tpl: (v) => `${v(0, L)}`, lab: 'מכנה משותף',
+    q: `מכנה משותף ל-${d1} ול-${d2}`, qh: `המספר הכי קטן ש-${d1} וגם ${d2} נכנסים בו.`, say: `מכנה משותף: <b>${L}</b> — גם ${d1} וגם ${d2} נכנסים בו.` });
+  if (n1 > 0 && d1 !== L) S({ title: 'מרחיבים', phase: 0, inputs: [A], tpl: (v) => `${FR(n1, d1)} = ${FR(v(0, A), L)}`,
+    q: 'מרחיבים', qh: `${E(`${d1} × ${k1} = ${L}`)}, אז גם את המונה {כפלי|כפול} ב-${k1}.`, say: `${E(`${FR(n1, d1)} = ${FR(A, L)}`)} — {כופלות|כופלים} מונה ומכנה ב-${k1}.` });
+  if (d2 !== L) S({ title: 'מרחיבים', phase: 0, inputs: [B], tpl: (v) => `${FR(n2, d2)} = ${FR(v(0, B), L)}`,
+    q: 'מרחיבים', qh: `${E(`${d2} × ${k2} = ${L}`)}, אז גם את המונה {כפלי|כפול} ב-${k2}.`, say: `${E(`${FR(n2, d2)} = ${FR(B, L)}`)} — {כופלות|כופלים} מונה ומכנה ב-${k2}.` });
+  if (one) S({ title: 'שלם = כל החלקים', phase: 0, inputs: [L], tpl: (v) => `1 = ${FR(v(0, L), L)}`,
+    q: 'שלם אחד', qh: `כמה חלקים של ${E(FR(1, L))} יש בשלם?`, say: `שלם אחד ${E(`= ${FR(L, L)}`)} — כל ${L} החלקים.` });
+  if (one) { A = L; W1 = 0; }
+  if (o === '-' && !one && A < B && W1 > 0) {
+    const nw = W1 - 1, nA = A + L, oW = W1, oA = A;
+    S({ title: 'פורטים שלם', phase: 1, inputs: [nw, nA], tpl: (v) => `${MXN(oW, oA, L)} = <span class="mx">${v(0, nw)}${FR(v(1, nA), L)}</span>`,
+      q: 'פורטים שלם', qh: `${E(FR(A, L))} קטן מ-${E(FR(B, L))}. {קחי|קח} שלם אחד (${E(`= ${FR(L, L)}`)}) {והוסיפי|והוסף} לשבר.`,
+      say: `${E(FR(A, L))} קטן מ-${E(FR(B, L))}, אז {פורטות|פורטים} שלם: ${E(`${MXN(W1, A, L)} = ${MXN(nw, nA, L)}`)}.` });
+    W1 = nw; A = nA;
+  }
+  let W = o === '+' ? W1 + w2 : W1 - w2;
+  if (W1 > 0 || w2 > 0) S({ title: 'שלמים', phase: 1, inputs: [W], tpl: (v) => `${W1} ${sym} ${w2} = ${v(0, W)}`,
+    q: 'שלמים לחוד', qh: '', say: `{מחשבות|מחשבים} שלמים לחוד: ${E(`${W1} ${sym} ${w2} = ${W}`)}.` });
+  const V = o === '+' ? A + B : A - B;
+  S({ title: 'מונים', phase: 2, inputs: [V], tpl: (v) => `${FR(A, L)} ${sym} ${FR(B, L)} = ${FR(v(0, V), L)}`,
+    q: 'שברים לחוד', qh: `המכנה נשאר ${L}. {חשבי|חשוב} רק את המונים: ${E(`${A} ${sym} ${B}`)}.`, say: `המכנה נשאר ${L}, ו{מחשבות|מחשבים} רק את המונים: ${E(`${A} ${sym} ${B} = ${V}`)}.` });
+  let rw = W, rn = V;
+  if (V >= L && V > 0) {
+    rw = W + Math.floor(V / L); rn = V % L;
+    S({ title: 'יותר משלם', phase: 2, inputs: rn ? [rw, rn] : [rw], tpl: (v) => `${W ? `${W} + ` : ''}${FR(V, L)} = ${rn ? `<span class="mx">${v(0, rw)}${FR(v(1, rn), L)}</span>` : v(0, rw)}`,
+      q: V === L ? 'שלם שלם!' : 'יותר משלם!', qh: `${E(`${FR(L, L)} = 1`)} — {הוציאי|הוצא} את השלם.`, say: V === L ? `${E(`${FR(V, L)} = 1`)} — שלם אחד!` : `${E(FR(V, L))} זה יותר משלם (${E(`${FR(L, L)} = 1`)}), אז {מוציאות|מוציאים} שלם.` });
+  }
+  const res = MXN(rw, rn, L);
+  steps[steps.length - 1].say += ` התשובה: ${E(res)} 🎉`;
+  const simp = rn ? gcdN(rn, L) : 1;
+  if (simp > 1) steps[steps.length - 1].say += ` (אפשר גם לצמצם: ${E(MXN(rw, rn / simp, L / simp))})`;
+  steps.forEach((s) => { s.text = s.say; s.ask = s.q + (s.qh ? ' ' + s.qh : ''); });
+  return { steps, L, rw, rn, d: L, head: `${one ? '1' : MXN(w1, n1, d1)} ${sym} ${MXN(w2, n2, d2)}`, bars: [[n1, d1], [n2, d2]], one, A0: n1 * k1, B0: n2 * k2 };
+}
+function mountFrac(slot, spec, mode) {
+  const D = buildFrac(spec);
+  const ltrM = (h) => `<span class="m fbig" dir="ltr">${h}</span>`;
+  mountStepper(slot, mode, {
+    steps: D.steps, answer: { w: D.rw, n: D.rn, d: D.d },
+    strip: ['🧩 מכנה משותף', '🔢 שלמים', '🍕 שברים'],
+    board: (shown, solveK, val) => {
+      const reach = Math.max(shown, solveK ?? -1);
+      const lastP0 = D.steps.reduce((m, s, i) => (s.phase === 0 ? i : m), -1);
+      const showL = lastP0 < 0 || shown >= lastP0;
+      let h = `<div class="dboard fboard"><div class="dhead">${ltrM(D.head)}</div>`;
+      if (!D.one) h += `<div class="fbars" dir="ltr">${D.bars.map(([n, d], i) => `<div>${showL ? fbarS(D.L, i ? D.B0 : D.A0) : fbarS(d, n)}</div>`).join('')}</div>`;
+      D.steps.forEach((s, k) => {
+        if (k > reach) return;
+        const v = (i, value) => (solveK === k ? val(i, String(value).length) : `<b class="dv">${value}</b>`);
+        h += `<div class="dline ${k === solveK ? 'cur' : ''}" dir="ltr">${s.lab ? `<span class="flab" dir="rtl">${s.lab}:</span> ` : ''}${ltrM(s.tpl(v))}</div>`;
+      });
+      return h + '</div>';
+    },
+  });
+}
+// מנוע משותף: צפייה שלב-שלב / פתרון עצמי עם בדיקה אוטומטית
+function mountStepper(slot, mode, M) {
+  const N = M.steps.length;
+  if (mode === 'scratch') { slot.innerHTML = ''; return; }
+  const st = { shown: mode === 'full' ? N - 1 : -1, solving: mode === 'solve', vals: {}, errs: null, msg: '', tries: 0 };
+  const draw = () => {
+    const solveK = st.solving && st.shown < N - 1 ? st.shown + 1 : null;
+    const val = (i, len) => { const e = st.errs && st.errs.has(String(i)); return `<input class="dvi nci ${e ? 'err' : ''}" data-i="${i}" inputmode="numeric" maxlength="${len}" value="${st.vals[i] || ''}" aria-label="מספר חסר" style="width:${len * 0.72 + 0.9}em">`; };
+    let h = M.board(st.shown, solveK, val);
+    if (mode === 'full') h += `<ol class="vsteps">${M.steps.map((x) => `<li>${x.say}</li>`).join('')}</ol>`;
+    else {
+      const done = st.shown >= N - 1, cur = M.steps[solveK !== null ? solveK : st.shown];
+      if (M.strip) h += `<div class="vcycle" dir="rtl">${M.strip.map((c, i) => `<span class="${cur && cur.phase === i ? 'on' : ''}">${c}</span>`).join('')}</div>`;
+      let bub;
+      if (solveK !== null) { const x = M.steps[solveK]; bub = `<div class="vq"><span>${x.q}</span></div><small>${x.qh || '{כתבי|כתוב} במשבצות המסומנות'}</small>`; }
+      else if (st.shown < 0) bub = `<div class="vq"><span>איך פותרים? {לחצי|לחץ} <b>הבא</b> 👇</span></div>`;
+      else bub = `<div class="vsay">${M.steps[st.shown].say}</div>`;
+      h += `<div class="vbub ${solveK !== null ? 'solving' : ''} ${st.msgCls || ''}" aria-live="polite">${bub}${st.msg ? `<div class="vmsg2">${st.msg}</div>` : ''}</div>`;
+      if (solveK !== null) h += `<div class="vbtns"><button class="btn soft sm" data-a="help">💡 עזרה</button>${M.steps[solveK].table ? '<button class="btn soft sm" data-a="table">🔢 {חפשי|חפש} בלוח הכפל</button>' : ''}<button class="btn ghost sm" data-a="stopsolve">👀 רק להסתכל</button></div>`;
+      else h += `<div class="vbtns main">${st.shown >= 0 ? '<button class="btn ghost" data-a="prev" aria-label="שלב קודם">◀</button>' : ''}${done ? '<button class="btn soft" data-a="reset">↺ עוד פעם</button>' : '<button class="btn primary big" data-a="next">הבא ▶</button>'}${done ? '' : '<button class="btn soft" data-a="solve">✏️ עכשיו אני</button>'}</div>${done ? '' : '<button class="btn link sm" data-a="full">👀 לראות את כל הפתרון</button>'}`;
+    }
+    slot.innerHTML = h;
+    const ins = [...slot.querySelectorAll('.dvi')];
+    ins.forEach((inp) => {
+      inp.oninput = () => {
+        inp.value = inp.value.replace(/\D/g, ''); st.vals[inp.dataset.i] = inp.value;
+        const need = M.steps[solveK].inputs, anyOrder = M.steps[solveK].anyOrder;
+        if (!anyOrder && inp.value.length >= need[+inp.dataset.i].length) { const nx = ins.find((o) => !(st.vals[o.dataset.i] || '').length); if (nx) nx.focus({ preventScroll: true }); }
+        const full = anyOrder ? need.every((_, i) => (st.vals[i] || '').length) && need.reduce((t, _, i) => t + (st.vals[i] || '').length, 0) >= need.join('').length : need.every((y, i) => (st.vals[i] || '').length >= y.length);
+        if (full) setTimeout(() => act('check'), 150);
+      };
+    });
+    if (solveK !== null && ins.length && st.focus) { (ins.find((o) => !o.value) || ins[0]).focus({ preventScroll: true }); st.focus = false; }
+    slot.querySelectorAll('[data-a]').forEach((b) => (b.onclick = () => act(b.dataset.a)));
+  };
+  const act = (a) => {
+    if (a === 'table') { const x = M.steps[st.shown + 1]; document.dispatchEvent(new CustomEvent('open-table', { detail: { r: x && x.table } })); return; }
+    st.msg = ''; st.msgCls = ''; st.errs = null;
+    if (a === 'next' || a === 'help') { st.shown = Math.min(N - 1, st.shown + 1); st.vals = {}; st.tries = 0; st.focus = true; if (a === 'help') { st.msg = 'ככה עושים את השלב הזה 👆 עכשיו {נסי|נסה} את הבא!'; st.msgCls = 'info'; if (st.shown >= N - 1) st.solving = false; } }
+    if (a === 'full') { st.shown = N - 1; st.solving = false; }
+    if (a === 'reset') { st.shown = -1; st.vals = {}; }
+    if (a === 'prev') st.shown = Math.max(-1, st.shown - 1);
+    if (a === 'solve') { st.solving = true; st.focus = true; st.tries = 0; }
+    if (a === 'stopsolve') st.solving = false;
+    if (a === 'check') {
+      const k = st.shown + 1, step = M.steps[k];
+      const norm = (i) => (st.vals[i] ?? '').replace(/^0+(?=\d)/, '');
+      let wrong = step.inputs.map((x, i) => (norm(i) === x ? null : i)).filter((x) => x !== null);
+      if (step.anyOrder && wrong.length && step.inputs.map((_, i) => norm(i)).sort().join(',') === [...step.inputs].sort().join(',')) wrong = [];
+      if (!wrong.length) {
+        st.shown = k; st.vals = {}; st.tries = 0; st.focus = true;
+        st.msg = st.shown >= N - 1 ? 'פתרת לבד את כל התרגיל! 🏅' : pick(['נכון! ⭐', 'יפה! ✨', 'בדיוק! 💜', 'מעולה! {E}']); st.msgCls = 'good';
+        if (st.shown >= N - 1) { st.solving = false; setTimeout(() => slot.dispatchEvent(new CustomEvent('vert-solved', { bubbles: true, detail: { answer: M.answer } })), 0); }
+      } else {
+        st.tries++; st.errs = new Set(wrong.map(String)); wrong.forEach((i) => { st.vals[i] = ''; });
+        st.msg = st.tries >= 2 ? `רמז: ${step.say}` : 'כמעט! {נסי|נסה} שוב 💕'; st.msgCls = 'soft';
       }
     }
     draw();

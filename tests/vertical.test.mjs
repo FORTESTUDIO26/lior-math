@@ -119,3 +119,22 @@ test('חוק הפילוג: פירוק, מכפלות וסכום נכונים', as
     D.steps.forEach((x) => { assert.ok(x.say && x.q && x.inputs.length); assert.ok(!/undefined|NaN/.test(x.say + x.q + x.eq)); });
   }
 });
+
+test('שברים שלב אחר שלב: התוצאה שווה לחשבון האמיתי בכל השאלות', async () => {
+  const { buildFrac } = await import('../js/vertical.js');
+  const { gcd } = await import('../js/gen.js');
+  let n = 0;
+  for (const sub of ['frac_same', 'frac_diff', 'frac_mixed', 'frac_complete']) for (const L of [1, 2, 3]) for (let i = 0; i < 400; i++) {
+    const q = generate(sub, L); if (!q.vert || q.vert.op !== 'frac') continue; n++;
+    const { x, y, o } = q.vert, D = buildFrac(q.vert);
+    const val = ([w, a, d]) => [w * d + a, d];
+    const [p1, q1] = val(x), [p2, q2] = val(y);
+    const P = o === '+' ? p1 * q2 + p2 * q1 : p1 * q2 - p2 * q1, Q = q1 * q2;
+    assert.ok(P >= 0, JSON.stringify(q.vert));
+    assert.equal((D.rw * D.d + D.rn) * Q, P * D.d, JSON.stringify(q.vert));
+    assert.equal(P * q.answer.q, q.answer.p * Q, 'תואם את תשובת השאלה ' + JSON.stringify(q.vert));
+    assert.ok(D.rn < D.d);
+    for (const s of D.steps) { assert.ok(s.inputs.length && s.say && s.q); for (const v of s.inputs) assert.match(v, /^\d+$/); assert.ok(!/undefined|NaN/.test(s.say + s.tpl((i, v) => v))); }
+  }
+  assert.ok(n > 1500, 'נבדקו ' + n);
+});
